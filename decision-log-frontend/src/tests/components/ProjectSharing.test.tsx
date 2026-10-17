@@ -52,6 +52,10 @@ function listReturns(organizations: ProjectOrganization[]) {
 describe('ProjectSharing (Story 12.3)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Radix Select uses pointer capture and scrollIntoView, which happy-dom lacks
+    Element.prototype.hasPointerCapture = () => false
+    Element.prototype.releasePointerCapture = () => undefined
+    Element.prototype.scrollIntoView = () => undefined
   })
 
   it('lists the owner and shared organizations', async () => {
@@ -61,7 +65,7 @@ describe('ProjectSharing (Story 12.3)', () => {
     expect(mockedApi.get).toHaveBeenCalledWith('/projects/p1/organizations')
     expect(screen.getByText('souBIM')).toBeInTheDocument()
     expect(screen.getByText('Owner')).toBeInTheDocument()
-    expect(screen.getByLabelText('Access for Construtora Horizonte')).toHaveValue('viewer')
+    expect(screen.getByRole('combobox', { name: 'Access for Construtora Horizonte' })).toHaveTextContent('Viewer')
     // the owner cannot be changed or removed
     expect(screen.queryByLabelText('Access for souBIM')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Remove souBIM')).not.toBeInTheDocument()
@@ -80,7 +84,8 @@ describe('ProjectSharing (Story 12.3)', () => {
     renderSharing()
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Organization identifier'), ' horizonte ')
-    await user.selectOptions(screen.getByLabelText('Access level'), 'contributor')
+    await user.click(screen.getByRole('combobox', { name: 'Access level' }))
+    await user.click(await screen.findByRole('option', { name: 'Contributor' }))
     await user.click(screen.getByRole('button', { name: 'Invite' }))
     await waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/projects/p1/organizations', {
@@ -105,15 +110,17 @@ describe('ProjectSharing (Story 12.3)', () => {
     listReturns([owner, horizonte])
     mockedApi.patch.mockResolvedValue({ data: { ...horizonte, access: 'contributor' } })
     mockedApi.delete.mockResolvedValue({ data: {} })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderSharing()
     const user = userEvent.setup()
-    await user.selectOptions(await screen.findByLabelText('Access for Construtora Horizonte'), 'contributor')
-    expect(mockedApi.patch).toHaveBeenCalledWith('/projects/p1/organizations/org-horizonte', { access: 'contributor' })
-    await user.click(screen.getByLabelText('Remove Construtora Horizonte'))
-    expect(confirm).toHaveBeenCalled()
+    await user.click(await screen.findByRole('combobox', { name: 'Access for Construtora Horizonte' }))
+    await user.click(await screen.findByRole('option', { name: 'Contributor' }))
+    await waitFor(() => expect(mockedApi.patch).toHaveBeenCalledWith('/projects/p1/organizations/org-horizonte', { access: 'contributor' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Construtora Horizonte' }))
+    // destructive: a Dialog that names the action, nothing removed yet
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Remove Construtora Horizonte from this project?')
+    expect(mockedApi.delete).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Remove access' }))
     await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/projects/p1/organizations/org-horizonte'))
-    confirm.mockRestore()
   })
 
   describe('in Portuguese', () => {
