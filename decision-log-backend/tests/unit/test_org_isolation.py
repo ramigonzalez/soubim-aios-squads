@@ -45,6 +45,7 @@ from app.database.models import (
 )
 from app.services import access, recordings
 from app.services.auth_service import get_user_projects
+from app.services.organizations import DEFAULT_ORGANIZATION_SLUG
 from tests.org_helpers import assign_to_project, make_org, make_org_member
 
 
@@ -106,17 +107,18 @@ def _tenant(db: Session, org: Organization, tag: str) -> SimpleNamespace:
 
 @pytest.fixture
 def world(db_session: Session) -> SimpleNamespace:
-    soubim = make_org(db_session, "souBIM", "soubim")
-    dimas = make_org(db_session, "DIMAS", "dimas")
-    a = _tenant(db_session, soubim, "A")
-    b = _tenant(db_session, dimas, "B")
-    a_admin = _user(db_session, "admin@soubim.com", role="director")
-    a_member = _user(db_session, "member@soubim.com")
-    b_admin = _user(db_session, "admin@dimas.com", role="director")
+    # A keeps the default slug: the polled Gmail mailbox belongs to it (email matcher)
+    atelier = make_org(db_session, "Atelier Norte", DEFAULT_ORGANIZATION_SLUG)
+    horizonte = make_org(db_session, "Construtora Horizonte", "horizonte")
+    a = _tenant(db_session, atelier, "A")
+    b = _tenant(db_session, horizonte, "B")
+    a_admin = _user(db_session, "admin@ateliernorte.com", role="director")
+    a_member = _user(db_session, "member@ateliernorte.com")
+    b_admin = _user(db_session, "admin@horizonte.com", role="director")
     nobody = _user(db_session, "nobody@x.com", role="director")  # legacy director, no organization
-    make_org_member(db_session, a_admin, "admin", org=soubim)
-    make_org_member(db_session, a_member, "member", org=soubim)
-    make_org_member(db_session, b_admin, "owner", org=dimas)
+    make_org_member(db_session, a_admin, "admin", org=atelier)
+    make_org_member(db_session, a_member, "member", org=atelier)
+    make_org_member(db_session, b_admin, "owner", org=horizonte)
     assign_to_project(db_session, a_member, a.project)
     db_session.commit()
     return SimpleNamespace(a=a, b=b, a_admin=a_admin, a_member=a_member, b_admin=b_admin, nobody=nobody)
@@ -322,10 +324,10 @@ class TestShareLinksIsolation:
 
 
 class TestPlatformOperator:
-    """Story 12.13: platform-wide operations need ``users.is_platform_operator``; the souBIM slug is not special."""
+    """Story 12.13: platform-wide operations need ``users.is_platform_operator``; the default organization's slug is not special."""
 
     def test_only_the_platform_operator(self, db_session, world):
-        # an admin of the organization with the ``soubim`` slug is a normal tenant admin now
+        # an admin of the organization with the default slug (``DEFAULT_ORGANIZATION_SLUG``) is a normal tenant admin now
         for user in (world.a_admin, world.a_member, world.b_admin):
             with pytest.raises(HTTPException) as exc:
                 admin.require_platform_operator_user(user, db=db_session)
@@ -438,7 +440,7 @@ class TestSharedPlatformChannels:
         from app.services.email_matcher import EmailMatcherService
 
         matcher = EmailMatcherService()
-        # Organization B named its project after words that appear in souBIM's email subjects
+        # Organization B named its project after words that appear in Atelier Norte's email subjects
         assert matcher.match_project(db_session, [], "Re: Project B weekly", "x@y.com") is None
         assert matcher.match_project(db_session, ["project/project-b"], "Hi", "x@y.com") is None
         assert matcher.match_project(db_session, [], "Re: Project A weekly", "x@y.com") == str(world.a.project.id)
@@ -446,16 +448,16 @@ class TestSharedPlatformChannels:
     def test_drive_folder_only_set_by_the_platform_operator(self, db_session, world):
         b = world.b
         r = req(world.b_admin)
-        assert status_of(projects.update_project(b.project.id, projects.ProjectUpdate(drive_folder_id="soubim-folder"),
+        assert status_of(projects.update_project(b.project.id, projects.ProjectUpdate(drive_folder_id="atelier-folder"),
                                                  r, db=db_session)) == 403
-        assert status_of(projects.create_project(projects.ProjectCreate(name="X", drive_folder_id="soubim-folder"),
+        assert status_of(projects.create_project(projects.ProjectCreate(name="X", drive_folder_id="atelier-folder"),
                                                  r, db=db_session)) == 403
         db_session.refresh(b.project)
         assert b.project.drive_folder_id is None
         # Re-sending the current value (the edit form sends every field) is fine
         run(projects.update_project(b.project.id, projects.ProjectUpdate(name="B2", drive_folder_id=None), r,
                                     db=db_session))
-        # Story 12.13: souBIM's admins are not special anymore
+        # Story 12.13: the default organization's admins are not special anymore
         assert status_of(projects.update_project(world.a.project.id, projects.ProjectUpdate(drive_folder_id="folder-a"),
                                                  req(world.a_admin), db=db_session)) == 403
         db_session.refresh(world.a.project)
@@ -490,11 +492,11 @@ def _shares(db, user, project_id):
 
 @pytest.fixture
 def shared(db_session: Session, world) -> SimpleNamespace:
-    """World + a DIMAS member and a third organization; project A not shared yet."""
+    """World + a Construtora Horizonte member and a third organization; project A not shared yet."""
     third = make_org(db_session, "Third", "third")
     third_admin = _user(db_session, "admin@third.com", role="director")
     make_org_member(db_session, third_admin, "admin", org=third)
-    b_member = _user(db_session, "member@dimas.com")
+    b_member = _user(db_session, "member@horizonte.com")
     make_org_member(db_session, b_member, "member", org=world.b.org)
     db_session.commit()
     return SimpleNamespace(world=world, third=third, third_admin=third_admin, b_member=b_member)
@@ -511,7 +513,7 @@ class TestProjectSharing:
         w = shared.world
         a, r = w.a, req(w.b_admin)
         pid = str(a.project.id)
-        entry = _share(db_session, w.a_admin, a.project.id, "DIMAS", "viewer")  # slug lookup is case-insensitive
+        entry = _share(db_session, w.a_admin, a.project.id, "HORIZONTE", "viewer")  # slug lookup is case-insensitive
         assert entry["organization_id"] == str(w.b.org.id) and entry["access"] == "viewer"
         assert entry["invited_by"] == str(w.a_admin.id)
         a.processed.visibility = "shared"  # Story 12.4: shared organizations only see shared meetings
@@ -543,7 +545,7 @@ class TestProjectSharing:
         w = shared.world
         a, r = w.a, req(w.b_admin)
         pid = str(a.project.id)
-        _share(db_session, w.a_admin, a.project.id, "dimas", "contributor")
+        _share(db_session, w.a_admin, a.project.id, "horizonte", "contributor")
         # Story 12.4: shared meetings (internal ones are not found at all — TestMeetingVisibility)
         a.processed.visibility = a.pending.visibility = "shared"
         db_session.commit()
@@ -566,7 +568,7 @@ class TestProjectSharing:
     def test_shared_organization_cannot_reshare_or_manage_shares(self, db_session, shared):
         w = shared.world
         a = w.a
-        _share(db_session, w.a_admin, a.project.id, "dimas", "contributor")
+        _share(db_session, w.a_admin, a.project.id, "horizonte", "contributor")
         r = req(w.b_admin)
         assert status_of(project_organizations.list_project_organizations(a.project.id, r, db=db_session)) == 403
         body = project_organizations.ShareCreate(organization_slug="third", access="viewer")
@@ -578,11 +580,11 @@ class TestProjectSharing:
         assert status_of(project_organizations.list_project_organizations(a.project.id, req(w.a_member),
                                                                           db=db_session)) == 403
         assert access.project_access_level(db_session, shared.third_admin, a.project) == access.NONE
-        assert [s["slug"] for s in _shares(db_session, w.a_admin, a.project.id)] == ["soubim", "dimas"]
+        assert [s["slug"] for s in _shares(db_session, w.a_admin, a.project.id)] == [DEFAULT_ORGANIZATION_SLUG, "horizonte"]
 
     def test_third_organization_still_sees_nothing(self, db_session, shared):
         w = shared.world
-        _share(db_session, w.a_admin, w.a.project.id, "dimas", "contributor")
+        _share(db_session, w.a_admin, w.a.project.id, "horizonte", "contributor")
         t = shared.third_admin
         assert _list_projects(db_session, t)["projects"] == []
         assert status_of(projects.get_project_detail(w.a.project.id, req(t), db=db_session)) == 403
@@ -591,7 +593,7 @@ class TestProjectSharing:
 
     def test_members_of_shared_organization_need_assignment(self, db_session, shared):
         w = shared.world
-        _share(db_session, w.a_admin, w.a.project.id, "dimas", "contributor")
+        _share(db_session, w.a_admin, w.a.project.id, "horizonte", "contributor")
         m = shared.b_member
         assert access.project_access_level(db_session, m, w.a.project) == access.NONE
         assert _list_projects(db_session, m)["projects"] == []
@@ -603,7 +605,7 @@ class TestProjectSharing:
     def test_change_and_remove_share(self, db_session, shared):
         w = shared.world
         a, admin = w.a, req(w.a_admin)
-        _share(db_session, w.a_admin, a.project.id, "dimas", "contributor")
+        _share(db_session, w.a_admin, a.project.id, "horizonte", "contributor")
         updated = run(project_organizations.update_project_share(
             a.project.id, w.b.org.id, project_organizations.ShareUpdate(access="viewer"), admin, db=db_session))
         assert updated["access"] == "viewer"
@@ -614,18 +616,18 @@ class TestProjectSharing:
         assert {p["id"] for p in _list_projects(db_session, w.b_admin)["projects"]} == {str(w.b.project.id)}
         assert status_of(_list_items(db_session, w.b_admin, a.project.id)) == 403
         assert status_of(meetings.get_meeting(a.processed.id, db=db_session, user=w.b_admin)) == 404
-        assert [s["slug"] for s in _shares(db_session, w.a_admin, a.project.id)] == ["soubim"]
+        assert [s["slug"] for s in _shares(db_session, w.a_admin, a.project.id)] == [DEFAULT_ORGANIZATION_SLUG]
 
     def test_invalid_shares_rejected(self, db_session, shared):
         w = shared.world
         a, admin = w.a, req(w.a_admin)
         assert status_of(project_organizations.share_project(
-            a.project.id, project_organizations.ShareCreate(organization_slug="soubim"), admin, db=db_session)) == 400
+            a.project.id, project_organizations.ShareCreate(organization_slug=DEFAULT_ORGANIZATION_SLUG), admin, db=db_session)) == 400
         assert status_of(project_organizations.share_project(
             a.project.id, project_organizations.ShareCreate(organization_slug="nope"), admin, db=db_session)) == 404
         assert status_of(project_organizations.share_project(
             a.project.id, project_organizations.ShareCreate(), admin, db=db_session)) == 422
-        _share(db_session, w.a_admin, a.project.id, "dimas")
+        _share(db_session, w.a_admin, a.project.id, "horizonte")
         assert status_of(project_organizations.share_project(
             a.project.id, project_organizations.ShareCreate(organization_id=w.b.org.id), admin, db=db_session)) == 409
         assert status_of(project_organizations.unshare_project(a.project.id, w.a.org.id, admin, db=db_session)) == 400
@@ -644,7 +646,7 @@ class TestProjectSharing:
             ProjectOrganization.project_id == created["id"]).all()
         assert [(r.organization_id, r.access) for r in rows] == [(w.b.org.id, "owner")]
         listed = _shares(db_session, w.b_admin, created["id"])
-        assert listed == [{"organization_id": str(w.b.org.id), "name": "DIMAS", "slug": "dimas", "access": "owner",
+        assert listed == [{"organization_id": str(w.b.org.id), "name": "Construtora Horizonte", "slug": "horizonte", "access": "owner",
                            "invited_by": None, "created_at": None}]
 
     def test_owner_row_never_grants_access(self, db_session, shared):

@@ -38,7 +38,7 @@ const connected: FathomStatus = {
 function meeting(overrides: Partial<FathomMeeting> = {}): FathomMeeting {
   return {
     recording_id: '123',
-    title: 'Coordenação D/SEASON',
+    title: 'Coordenação Edifício Aurora',
     started_at: '2026-10-01T13:00:00Z',
     duration_minutes: 98,
     invitees: [
@@ -56,7 +56,7 @@ function anImport(overrides: Partial<FathomImport> = {}): FathomImport {
   return {
     id: 'imp-1',
     project_id: 'p1',
-    project_name: 'D/SEASON',
+    project_name: 'Edifício Aurora',
     state: 'imported',
     source_id: 'imp-1',
     source_status: 'pending',
@@ -92,7 +92,7 @@ describe('FathomMeetings (Story 13.4)', () => {
     Element.prototype.releasePointerCapture = () => undefined
     Element.prototype.scrollIntoView = () => undefined
     service.getFathomImportProjects.mockResolvedValue([
-      { id: 'p1', name: 'D/SEASON', can_share: true },
+      { id: 'p1', name: 'Edifício Aurora', can_share: true },
       { id: 'p2', name: 'Casa Verde', can_share: false },
     ])
   })
@@ -100,7 +100,7 @@ describe('FathomMeetings (Story 13.4)', () => {
   it("lists the user's meetings with date, duration and invitees", async () => {
     service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
     renderPage()
-    expect(await screen.findByText('Coordenação D/SEASON')).toBeInTheDocument()
+    expect(await screen.findByText('Coordenação Edifício Aurora')).toBeInTheDocument()
     expect(screen.getByText(/98 min · 2 invitees/)).toBeInTheDocument()
     expect(screen.getByText('Ana Souza, Bruno')).toBeInTheDocument()
     expect(service.listFathomMeetings).toHaveBeenCalledWith(undefined)
@@ -110,7 +110,7 @@ describe('FathomMeetings (Story 13.4)', () => {
   it('marks meetings already imported, with the meeting status', async () => {
     service.listFathomMeetings.mockResolvedValue({ items: [meeting({ imports: [anImport()] })], next_cursor: null })
     renderPage()
-    expect(await screen.findByText('Imported into D/SEASON')).toBeInTheDocument()
+    expect(await screen.findByText('Imported into Edifício Aurora')).toBeInTheDocument()
     expect(screen.getByText('Pending')).toBeInTheDocument()
   })
 
@@ -120,7 +120,7 @@ describe('FathomMeetings (Story 13.4)', () => {
       next_cursor: null,
     })
     renderPage()
-    const img = await screen.findByRole('img', { name: 'Thumbnail of Coordenação D/SEASON' })
+    const img = await screen.findByRole('img', { name: 'Thumbnail of Coordenação Edifício Aurora' })
     expect(img).toHaveAttribute('src', 'https://storage.test/t.jpg')
     expect(img).toHaveAttribute('loading', 'lazy')
     expect(screen.queryByTestId('meeting-thumbnail-placeholder')).not.toBeInTheDocument()
@@ -156,7 +156,7 @@ describe('FathomMeetings (Story 13.4)', () => {
       next_cursor: null,
     })
     renderPage()
-    expect(await screen.findByText('Importing into D/SEASON')).toBeInTheDocument()
+    expect(await screen.findByText('Importing into Edifício Aurora')).toBeInTheDocument()
     expect(screen.getByText('Retrying (2/5)')).toBeInTheDocument()
   })
 
@@ -168,7 +168,7 @@ describe('FathomMeetings (Story 13.4)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Load more' }))
     expect(await screen.findByText('Entrevista')).toBeInTheDocument()
     expect(service.listFathomMeetings).toHaveBeenLastCalledWith('cur-2')
-    expect(screen.getByText('Coordenação D/SEASON')).toBeInTheDocument()
+    expect(screen.getByText('Coordenação Edifício Aurora')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
   })
 
@@ -181,7 +181,7 @@ describe('FathomMeetings (Story 13.4)', () => {
     const search = await screen.findByPlaceholderText('Search by title or participant')
     await userEvent.type(search, 'carla')
     expect(screen.getByText('Entrevista')).toBeInTheDocument()
-    expect(screen.queryByText('Coordenação D/SEASON')).not.toBeInTheDocument()
+    expect(screen.queryByText('Coordenação Edifício Aurora')).not.toBeInTheDocument()
     await userEvent.clear(search)
     await userEvent.type(search, 'nothing-like-this')
     expect(screen.getByText('No loaded meeting matches the search.')).toBeInTheDocument()
@@ -191,12 +191,12 @@ describe('FathomMeetings (Story 13.4)', () => {
     service.listFathomMeetings.mockResolvedValue({ items: [meeting({ imports: [anImport()] })], next_cursor: null })
     service.importFathomMeeting.mockResolvedValue(anImport({ id: 'imp-2', project_id: 'p2', state: 'queued' }))
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação D/SEASON' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação Edifício Aurora' }))
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Import' })).toBeDisabled()
     await userEvent.click(await within(dialog).findByRole('combobox', { name: 'Project' }))
-    expect(await screen.findByRole('option', { name: 'D/SEASON (already imported)' })).toHaveAttribute('aria-disabled', 'true')
+    expect(await screen.findByRole('option', { name: 'Edifício Aurora (already imported)' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(screen.getByRole('option', { name: 'Casa Verde' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Import' }))
 
@@ -209,9 +209,9 @@ describe('FathomMeetings (Story 13.4)', () => {
     service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
     service.importFathomMeeting.mockResolvedValue(anImport({ state: 'queued', visibility: 'shared' }))
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação D/SEASON' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação Edifício Aurora' }))
     const dialog = await screen.findByRole('dialog')
-    await chooseProject(dialog, 'D/SEASON')
+    await chooseProject(dialog, 'Edifício Aurora')
     const internal = within(dialog).getByRole('radio', { name: /Internal/ })
     const shared = within(dialog).getByRole('radio', { name: /Shared/ })
     expect(internal).toBeChecked()
@@ -225,9 +225,9 @@ describe('FathomMeetings (Story 13.4)', () => {
   it('shared is disabled where the user is not an admin of their organization', async () => {
     service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação D/SEASON' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação Edifício Aurora' }))
     const dialog = await screen.findByRole('dialog')
-    await chooseProject(dialog, 'D/SEASON')
+    await chooseProject(dialog, 'Edifício Aurora')
     await userEvent.click(within(dialog).getByRole('radio', { name: /Shared/ }))
     await chooseProject(dialog, 'Casa Verde')
     expect(within(dialog).getByRole('radio', { name: /Shared/ })).toBeDisabled()
@@ -239,9 +239,9 @@ describe('FathomMeetings (Story 13.4)', () => {
     service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
     service.importFathomMeeting.mockRejectedValue({ response: { status: 409, data: { detail: { code: 'already_imported' } } } })
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação D/SEASON' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Import: Coordenação Edifício Aurora' }))
     const dialog = await screen.findByRole('dialog')
-    await chooseProject(dialog, 'D/SEASON')
+    await chooseProject(dialog, 'Edifício Aurora')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Import' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('This meeting is already imported into this project.')
   })
@@ -258,7 +258,7 @@ describe('FathomMeetings (Story 13.4)', () => {
     })
     service.retryFathomImport.mockResolvedValue(anImport({ state: 'queued' }))
     renderPage()
-    expect(await screen.findByText('Import into D/SEASON failed')).toBeInTheDocument()
+    expect(await screen.findByText('Import into Edifício Aurora failed')).toBeInTheDocument()
     expect(screen.getByText('Fathom has no media for this recording (HTTP 422)')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(service.retryFathomImport).toHaveBeenCalledWith('imp-1'))
@@ -270,7 +270,7 @@ describe('FathomMeetings (Story 13.4)', () => {
       next_cursor: null,
     })
     renderPage()
-    expect(await screen.findByText('Import into D/SEASON failed')).toBeInTheDocument()
+    expect(await screen.findByText('Import into Edifício Aurora failed')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
 
@@ -306,7 +306,7 @@ describe('FathomMeetings (Story 13.4)', () => {
       renderPage()
       expect(await screen.findAllByRole('button', { name: /^Generate preview/ })).toHaveLength(1)
 
-      await userEvent.click(screen.getByRole('button', { name: 'Generate preview: Coordenação D/SEASON' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Generate preview: Coordenação Edifício Aurora' }))
 
       expect(service.requestFathomPreview).toHaveBeenCalledWith('123')
       expect(await screen.findByText('Generating preview… (~1 min)')).toBeInTheDocument()
@@ -328,7 +328,7 @@ describe('FathomMeetings (Story 13.4)', () => {
 
       await vi.advanceTimersByTimeAsync(10_000)
 
-      const img = await screen.findByRole('img', { name: 'Preview of Coordenação D/SEASON' })
+      const img = await screen.findByRole('img', { name: 'Preview of Coordenação Edifício Aurora' })
       expect(img).toHaveAttribute('src', 'https://storage.test/p.jpg')
       expect(img).toHaveAttribute('loading', 'lazy')
       expect(screen.queryByText('Generating preview… (~1 min)')).not.toBeInTheDocument()
@@ -341,7 +341,7 @@ describe('FathomMeetings (Story 13.4)', () => {
         next_cursor: null,
       })
       renderPage()
-      expect(await screen.findByRole('img', { name: 'Preview of Coordenação D/SEASON' })).toBeInTheDocument()
+      expect(await screen.findByRole('img', { name: 'Preview of Coordenação Edifício Aurora' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /^Generate preview/ })).not.toBeInTheDocument()
       expect(service.getFathomPreviews).not.toHaveBeenCalled()
     })
@@ -355,7 +355,7 @@ describe('FathomMeetings (Story 13.4)', () => {
       service.getFathomPreviews.mockResolvedValue({ '123': { status: 'queued', url: null } })
       renderPage()
       expect(await screen.findByText('The preview could not be generated.')).toBeInTheDocument()
-      await userEvent.click(screen.getByRole('button', { name: 'Try again: Coordenação D/SEASON' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Try again: Coordenação Edifício Aurora' }))
       expect(service.requestFathomPreview).toHaveBeenCalledWith('123')
       expect(await screen.findByText('Generating preview… (~1 min)')).toBeInTheDocument()
     })
@@ -389,7 +389,7 @@ describe('FathomMeetings (Story 13.4)', () => {
       service.listFathomMeetings.mockResolvedValue({ items: [meeting({ imports: [anImport()] })], next_cursor: 'c' })
       renderPage()
       expect(await screen.findByRole('heading', { name: 'Reuniões do Fathom' })).toBeInTheDocument()
-      expect(await screen.findByText('Importada em D/SEASON')).toBeInTheDocument()
+      expect(await screen.findByText('Importada em Edifício Aurora')).toBeInTheDocument()
       expect(screen.getByText(/98 min · 2 convidados/)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Carregar mais' })).toBeInTheDocument()
     })

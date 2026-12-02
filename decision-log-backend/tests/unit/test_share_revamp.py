@@ -22,7 +22,7 @@ def client(pg_session):
 
 
 def _setup(db: Session, role="admin"):
-    user = User(email=f"{role}@soubim.com", password_hash=hash_password("password"), name="Gabriela", role="director")
+    user = User(email=f"{role}@ateliernorte.com", password_hash=hash_password("password"), name="Gabriela", role="director")
     db.add(user)
     make_org_member(db, user, role)
     project = Project(owner_organization_id=default_org_id(db), name="Residential Tower Alpha", description="Torre")
@@ -42,9 +42,9 @@ def _setup(db: Session, role="admin"):
 def test_branding_is_edited_by_admins_and_validated(client, pg_session: Session):
     user, _, headers = _setup(pg_session)
     org_id = default_org_id(pg_session)
-    saved = client.put(f"/api/organizations/{org_id}/branding", headers=headers, json={"tagline": "Arquitetura e BIM", "contact_email": "contato@soubim.com", "logo": PNG})
+    saved = client.put(f"/api/organizations/{org_id}/branding", headers=headers, json={"tagline": "Arquitetura e BIM", "contact_email": "contato@ateliernorte.com", "logo": PNG})
     assert saved.status_code == 200
-    assert saved.json() == {"name": "Test Org", "tagline": "Arquitetura e BIM", "contact_email": "contato@soubim.com", "logo": PNG}
+    assert saved.json() == {"name": "Test Org", "tagline": "Arquitetura e BIM", "contact_email": "contato@ateliernorte.com", "logo": PNG}
     bad = client.put(f"/api/organizations/{org_id}/branding", headers=headers, json={"logo": "data:text/html;base64,PGI+"})
     assert bad.status_code == 400 and bad.json()["detail"] == "logo_type"
     big = "data:image/png;base64," + base64.b64encode(b"0" * (301 * 1024)).decode()
@@ -59,7 +59,7 @@ def test_members_cannot_edit_branding(client, pg_session: Session):
 def test_never_expiring_link_and_public_payload(client, pg_session: Session):
     _, project, headers = _setup(pg_session)
     org = pg_session.get(Organization, default_org_id(pg_session))
-    org.tagline, org.contact_email = "Arquitetura e BIM", "contato@soubim.com"
+    org.tagline, org.contact_email = "Arquitetura e BIM", "contato@ateliernorte.com"
     pg_session.commit()
     created = client.post(f"/api/projects/{project.id}/milestones/share", headers=headers, json={"expires_in_days": None}).json()
     assert created["expires_at"] is None

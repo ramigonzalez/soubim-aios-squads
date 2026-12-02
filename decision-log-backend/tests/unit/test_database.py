@@ -217,7 +217,7 @@ class TestTranscriptTable:
         db_session.commit()
 
         participants = [
-            {"name": "Gabriela", "email": "gabriela@soubim.com", "role": "director"},
+            {"name": "Gabriela", "email": "gabriela@ateliernorte.com", "role": "director"},
             {"name": "Carlos", "email": "carlos@mep.com", "role": "architect"},
         ]
 

@@ -71,7 +71,7 @@ describe('Phase 4b · Entrar', () => {
     vi.spyOn(api, 'post').mockRejectedValue({ response: { status: 401, data: { detail: 'Invalid email or password' } } })
     const user = userEvent.setup()
     renderLogin()
-    await user.type(screen.getByLabelText('E-mail'), 'gabriela@soubim.com')
+    await user.type(screen.getByLabelText('E-mail'), 'gabriela@ateliernorte.com')
     await user.type(screen.getByLabelText('Senha'), 'errada')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.')

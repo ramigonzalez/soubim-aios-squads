@@ -29,7 +29,7 @@ MEETINGS_PAGE = {
     "items": [{
         "recording_id": 123456,
         "title": "Reunião de coordenação",
-        "meeting_title": "Coordenação D/SEASON",
+        "meeting_title": "Coordenação Edifício Aurora",
         "recording_start_time": "2026-10-01T13:00:00Z",
         "calendar_invitees": [{"name": "Ana", "email": "ana@example.com"}],
         "recorded_by": {"name": "Rami", "email": "rami@example.com"},
@@ -83,8 +83,8 @@ def fake(monkeypatch, configured):
 
 @pytest.fixture
 def user(db_session: Session) -> User:
-    org = Organization(name="souBIM", slug="soubim")
-    u = User(email="rami@soubim.com", password_hash="x", name="Rami", role="director")
+    org = Organization(name="Atelier Norte", slug="atelier-norte")
+    u = User(email="rami@ateliernorte.com", password_hash="x", name="Rami", role="director")
     db_session.add_all([org, u])
     db_session.flush()
     db_session.add(OrganizationMember(user_id=u.id, organization_id=org.id, role="admin"))

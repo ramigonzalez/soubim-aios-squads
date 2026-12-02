@@ -554,6 +554,6 @@ def admin_organization(db: Session, user) -> Optional[Organization]:
 def require_platform_operator(db: Optional[Session], user) -> None:
     """Story 12.13: platform-wide operations (``/api/platform/*``, scheduler status, curation sync of
     every organization, new-company invitations, Drive folder). Only ``users.is_platform_operator``;
-    no organization (souBIM included) is special. 403 otherwise."""
+    no organization (Atelier Norte included) is special. 403 otherwise."""
     if not getattr(user, "is_platform_operator", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Platform operator access required")

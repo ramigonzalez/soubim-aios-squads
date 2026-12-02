@@ -18,8 +18,8 @@ vi.mock('../../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), p
 const api = apiModule.default as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', ReturnType<typeof vi.fn>>
 
 const MEMBERS = [
-  { user_id: 'u1', name: 'Gabriela Souza', email: 'gabriela@soubim.com', role: 'owner', joined_at: '2026-01-01T00:00:00Z' },
-  { user_id: 'u2', name: 'Bruno Lima', email: 'bruno@soubim.com', role: 'member', joined_at: '2026-01-02T00:00:00Z' },
+  { user_id: 'u1', name: 'Gabriela Souza', email: 'gabriela@ateliernorte.com', role: 'owner', joined_at: '2026-01-01T00:00:00Z' },
+  { user_id: 'u2', name: 'Bruno Lima', email: 'bruno@ateliernorte.com', role: 'member', joined_at: '2026-01-02T00:00:00Z' },
 ]
 const TEAM_INVITATIONS = [
   { id: 'i1', email: 'carla@cliente.com', role: 'reviewer', status: 'pending', expires_at: '2026-10-21T00:00:00Z', created_at: '2026-10-14T00:00:00Z' },
@@ -37,7 +37,7 @@ let organizations: unknown[] = ORGS
 
 function mockApi() {
   api.get.mockImplementation((url: string) => {
-    if (url === '/organizations/me') return Promise.resolve({ data: [{ id: 'o1', name: 'Soubim', slug: 'soubim', role: 'owner', status: 'active' }] })
+    if (url === '/organizations/me') return Promise.resolve({ data: [{ id: 'o1', name: 'Atelier Norte', slug: 'atelier-norte', role: 'owner', status: 'active' }] })
     if (url === '/organizations/o1/members') return membersFail ? Promise.reject(new Error('500')) : Promise.resolve({ data: { members: MEMBERS } })
     if (url === '/organizations/o1/project-assignments') return Promise.resolve({ data: { projects: [], assignments: [] } })
     if (url === '/organizations/o1/invitations') return Promise.resolve({ data: { invitations: TEAM_INVITATIONS } })
@@ -46,7 +46,7 @@ function mockApi() {
     if (url === '/platform/leads') return Promise.resolve({ data: { leads: [] } })
     return Promise.reject(new Error(`unexpected GET ${url}`))
   })
-  api.post.mockResolvedValue({ data: { id: 'i2', email: 'nova@soubim.com', role: 'member', invite_url: 'http://app/invite/xyz' } })
+  api.post.mockResolvedValue({ data: { id: 'i2', email: 'nova@ateliernorte.com', role: 'member', invite_url: 'http://app/invite/xyz' } })
   api.patch.mockResolvedValue({ data: {} })
   api.delete.mockResolvedValue({ data: {} })
 }
@@ -76,7 +76,7 @@ describe('Phase 4c — Equipe e Plataforma (pt-BR)', () => {
     organizations = ORGS
     localStorage.clear()
     useOrganizationStore.setState({ activeOrganizationId: null })
-    useAuthStore.getState().setAuth({ id: 'u1', email: 'gabriela@soubim.com', name: 'Gabriela', role: 'client' }, 'jwt')
+    useAuthStore.getState().setAuth({ id: 'u1', email: 'gabriela@ateliernorte.com', name: 'Gabriela', role: 'client' }, 'jwt')
     mockApi()
   })
 
@@ -90,11 +90,11 @@ describe('Phase 4c — Equipe e Plataforma (pt-BR)', () => {
       const remove = screen.getAllByRole('button', { name: 'Remover' })
       expect(remove[0]).toBeDisabled()
 
-      await user.type(screen.getByLabelText('E-mail'), 'nova@soubim.com')
+      await user.type(screen.getByLabelText('E-mail'), 'nova@ateliernorte.com')
       await user.click(screen.getByRole('combobox', { name: 'Papel' }))
       await user.click(await screen.findByRole('option', { name: 'Revisor(a)' }))
       await user.click(screen.getByRole('button', { name: 'Enviar convite' }))
-      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/invitations', { email: 'nova@soubim.com', role: 'reviewer', organization_id: 'o1' }))
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/invitations', { email: 'nova@ateliernorte.com', role: 'reviewer', organization_id: 'o1' }))
       expect(await screen.findByLabelText('Link do convite')).toHaveValue('http://app/invite/xyz')
       expect(screen.getByRole('button', { name: 'Copiar link' })).toBeInTheDocument()
     })
@@ -105,7 +105,7 @@ describe('Phase 4c — Equipe e Plataforma (pt-BR)', () => {
       await screen.findByText('Bruno Lima')
       await user.click(screen.getAllByRole('button', { name: 'Remover' })[1])
       const dialog = await screen.findByRole('dialog', { name: 'Remover Bruno Lima?' })
-      expect(within(dialog).getByText(/perde o acesso a Soubim/)).toBeInTheDocument()
+      expect(within(dialog).getByText(/perde o acesso a Atelier Norte/)).toBeInTheDocument()
       expect(api.delete).not.toHaveBeenCalled()
       await user.click(within(dialog).getByRole('button', { name: 'Remover pessoa' }))
       await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/organizations/o1/members/u2'))

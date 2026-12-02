@@ -15,7 +15,7 @@ vi.mock('../../services/api', () => ({ default: { get: vi.fn(), patch: vi.fn() }
 const api = apiModule.default as unknown as Record<'get' | 'patch', ReturnType<typeof vi.fn>>
 
 const LEADS = [
-  { id: 'l1', mode: 'pilot', name: 'Gabriela', company: 'souBIM', whatsapp: '11987654321', email: 'g@soubim.com.br', role: 'partner', team_size: '10-24', created_at: '2026-10-16T10:00:00', handled_at: null, handled_by: null },
+  { id: 'l1', mode: 'pilot', name: 'Gabriela', company: 'Atelier Norte', whatsapp: '11987654321', email: 'g@ateliernorte.com.br', role: 'partner', team_size: '10-24', created_at: '2026-10-16T10:00:00', handled_at: null, handled_by: null },
   { id: 'l2', mode: 'demo', name: 'Carlos', company: 'MEP Ltda', whatsapp: '1134567890', email: 'c@mep.com', role: null, team_size: null, created_at: '2026-10-15T10:00:00', handled_at: '2026-10-15T12:00:00', handled_by: 'Operadora' },
 ]
 

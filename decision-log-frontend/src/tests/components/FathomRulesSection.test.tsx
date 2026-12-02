@@ -18,7 +18,7 @@ type Mocked = ReturnType<typeof vi.fn>
 const service = integrationsService as unknown as Record<'listFathomRules' | 'createFathomRule' | 'deleteFathomRule', Mocked>
 
 const RULES = [
-  { id: 'r1', project_id: 'p1', field: 'title', operator: 'contains', value: 'D/SEASON', created_at: null },
+  { id: 'r1', project_id: 'p1', field: 'title', operator: 'contains', value: 'Edifício Aurora', created_at: null },
   { id: 'r2', project_id: 'p1', field: 'participant_domain', operator: 'equals', value: 'cliente.com', created_at: null },
 ]
 
@@ -43,7 +43,7 @@ describe('FathomRulesSection (Story 13.16)', () => {
   it('lists the rules', async () => {
     wrap()
     expect(await screen.findByRole('heading', { name: 'Fathom rules' })).toBeInTheDocument()
-    expect(screen.getByText('D/SEASON')).toBeInTheDocument()
+    expect(screen.getByText('Edifício Aurora')).toBeInTheDocument()
     expect(screen.getByText('cliente.com')).toBeInTheDocument()
     expect(screen.getAllByText('Participant domain is').length).toBeGreaterThan(0)
   })
@@ -63,7 +63,7 @@ describe('FathomRulesSection (Story 13.16)', () => {
 
   it('adds a rule (field + trimmed value)', async () => {
     wrap()
-    await screen.findByText('D/SEASON')
+    await screen.findByText('Edifício Aurora')
     await userEvent.click(screen.getByRole('combobox', { name: 'Field' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Participant email is' }))
     await userEvent.type(screen.getByLabelText('Value'), '  ana@cliente.com ')
@@ -74,7 +74,7 @@ describe('FathomRulesSection (Story 13.16)', () => {
 
   it('refuses a domain with @ before calling the API', async () => {
     wrap()
-    await screen.findByText('D/SEASON')
+    await screen.findByText('Edifício Aurora')
     await userEvent.click(screen.getByRole('combobox', { name: 'Field' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Participant domain is' }))
     await userEvent.type(screen.getByLabelText('Value'), '@cliente.com')
@@ -86,15 +86,15 @@ describe('FathomRulesSection (Story 13.16)', () => {
   it('explains a duplicate', async () => {
     service.createFathomRule.mockRejectedValue({ response: { status: 409 } })
     wrap()
-    await screen.findByText('D/SEASON')
-    await userEvent.type(screen.getByLabelText('Value'), 'D/SEASON')
+    await screen.findByText('Edifício Aurora')
+    await userEvent.type(screen.getByLabelText('Value'), 'Edifício Aurora')
     await userEvent.click(screen.getByRole('button', { name: 'Add rule' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('already exists')
   })
 
   it('removes a rule', async () => {
     wrap()
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove rule: Title contains "D/SEASON"' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove rule: Title contains "Edifício Aurora"' }))
     await waitFor(() => expect(service.deleteFathomRule).toHaveBeenCalledWith('p1', 'r1'))
   })
 })

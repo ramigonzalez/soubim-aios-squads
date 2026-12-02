@@ -17,7 +17,7 @@ type Mocked = ReturnType<typeof vi.fn>
 const service = integrationsService as unknown as Record<'getFathomImportProjects' | 'setFathomAutoImport', Mocked>
 
 const PROJECTS = [
-  { id: 'p1', name: 'D/SEASON', can_share: true },
+  { id: 'p1', name: 'Edifício Aurora', can_share: true },
   { id: 'p2', name: 'Casa Verde', can_share: false },
 ]
 

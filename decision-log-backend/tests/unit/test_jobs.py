@@ -21,12 +21,12 @@ T0 = datetime(2026, 10, 5, 12, 0, 0)
 
 @pytest.fixture
 def source(db_session: Session) -> Source:
-    project = Project(owner_organization_id=default_org_id(db_session), name="D/SEASON")
+    project = Project(owner_organization_id=default_org_id(db_session), name="Edifício Aurora")
     db_session.add(project)
     db_session.flush()
     src = Source(
         project_id=project.id, source_type="meeting", title="Quinzenal", occurred_at=datetime(2026, 9, 4),
-        duration_minutes=98, raw_content="33:40 - Debora\n  Soleira do mesmo revestimento.",
+        duration_minutes=98, raw_content="33:40 - Ana\n  Piso do hall igual à calçada.",
         ingestion_status="approved", included=True,
     )
     db_session.add(src)
@@ -202,7 +202,7 @@ class TestWorker:
 
 class TestIngestionRoutes:
     def _director(self, db_session: Session) -> User:
-        user = User(email="dir@soubim.com", password_hash="x", name="Gabriela", role="director")
+        user = User(email="dir@ateliernorte.com", password_hash="x", name="Gabriela", role="director")
         db_session.add(user)
         make_org_member(db_session, user, "admin")  # Story 12.2
         db_session.commit()

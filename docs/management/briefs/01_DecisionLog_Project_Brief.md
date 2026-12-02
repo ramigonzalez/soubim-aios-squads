@@ -4,7 +4,7 @@
 **Date Created:** 2026-02-07
 **Status:** Ready for PRD Development
 **Prepared by:** Atlas (Business Analyst)
-**For:** souBIM Architecture Company
+**For:** Atelier Norte Architecture Company
 
 ---
 
@@ -43,7 +43,7 @@ Architecture firms lose institutional knowledge during leadership transitions. D
 
 ### Target Market
 
-- **Immediate:** souBIM (10-50 person architecture firm, 3+ concurrent projects)
+- **Immediate:** Atelier Norte (10-50 person architecture firm, 3+ concurrent projects)
 - **Expansion:** Architecture/BIM firms, engineering firms, design studios, construction companies
 
 ### Key Differentiators
@@ -81,11 +81,11 @@ Architecture firms lose institutional knowledge during leadership transitions. D
 
 ## PROBLEM STATEMENT
 
-### Current State (souBIM Architecture)
+### Current State (Atelier Norte Architecture)
 
-souBIM is a growing architecture/BIM firm with 3+ concurrent projects:
-- **Type A:** Contractor projects (souBIM team embedded in larger architecture firm)
-- **Type B:** souBIM-led projects (souBIM is the architectural lead)
+Atelier Norte is a growing architecture/BIM firm with 3+ concurrent projects:
+- **Type A:** Contractor projects (Atelier Norte team embedded in larger architecture firm)
+- **Type B:** Atelier Norte-led projects (Atelier Norte is the architectural lead)
 
 Currently, **Gabriela (Director)** is the central decision-maker in all architectural discussions across both project types. She leads:
 - Client meetings (scope, material, timeline decisions)
@@ -104,7 +104,7 @@ During this time:
 
 ### The Structural Problem (Beyond Maternity Leave)
 
-This isn't just a maternity leave problem. **It's a scaling problem.** souBIM cannot grow beyond Gabriela's bandwidth.
+This isn't just a maternity leave problem. **It's a scaling problem.** Atelier Norte cannot grow beyond Gabriela's bandwidth.
 
 Current state:
 
@@ -141,7 +141,7 @@ Current state:
 
 - **Immediate (Maternity Leave):** 2-3 months of project decisions disappear; team paralyzed without Gabriela
 - **Medium-term:** Gabriela returns to chaos; weeks needed to catch up; team lacks confidence in their decisions
-- **Long-term:** souBIM cannot scale; Gabriela remains the bottleneck; business development impossible; turnover risk if team feels disempowered
+- **Long-term:** Atelier Norte cannot scale; Gabriela remains the bottleneck; business development impossible; turnover risk if team feels disempowered
 
 ### Why Existing Solutions Don't Work
 
@@ -162,7 +162,7 @@ This is **NOT** just a "maternity leave coverage" problem. This is a **business 
 
 ### Urgency & Market Opportunity
 
-- **Immediate (souBIM):** Gabriela leaves in weeks. Need decision capture ASAP.
+- **Immediate (Atelier Norte):** Gabriela leaves in weeks. Need decision capture ASAP.
 - **Broader Market:** Every multi-disciplinary architecture/engineering firm (construction, design, MEP) faces this exact problem
 - **Industry Gap:** No tool exists that combines silent transcription + decision intelligence + cross-disciplinary impact tracking
 - **Growing Category:** As firms scale and remote/hybrid work increases, decision accountability becomes critical
@@ -262,7 +262,7 @@ For each decision, the agent uses tools to enrich extraction:
 3. **Gabriela's async oversight:** Dashboard + digest = stays informed without attending meetings
 4. **Knowledge transfer:** New hires read timeline, understand project evolution
 5. **Client transparency:** Decisions visible with rationale (clients see only their meetings)
-6. **Scalable:** Works across all 3+ projects; scales as souBIM adds projects
+6. **Scalable:** Works across all 3+ projects; scales as Atelier Norte adds projects
 7. **Cost-effective:** ~$25/month; pgvector (no cost); webhooks (Tactiq already owned)
 8. **Technically feasible:** LLM extraction, vector search, PostgreSQL—all proven technology
 9. **Agent-based enrichment:** LangGraph tools enable knowledge base learning from day 1
@@ -299,7 +299,7 @@ For each decision, the agent uses tools to enrich extraction:
 ### User Segment 1: Gabriela (Architecture Director)
 
 **Profile:**
-- Role: Architecture Director, oversees all souBIM projects (Type A contractor + Type B lead)
+- Role: Architecture Director, oversees all Atelier Norte projects (Type A contractor + Type B lead)
 - Frequency: 3-5x/week (async review, not daily attendance)
 - Primary need: Stay informed on all architectural decisions across projects without attending every meeting
 - Pain point: Can't catch up on 2-3 months of decisions while on maternity leave; loses visibility into what changed and why
@@ -314,7 +314,7 @@ For each decision, the agent uses tools to enrich extraction:
 **What she'll use:**
 - ✅ Executive digest per project
 - ✅ Full decision timeline with drill-down to transcript
-- ✅ All souBIM projects (Type A & B) in one view
+- ✅ All Atelier Norte projects (Type A & B) in one view
 - ✅ Filters by date, decision type, impact level
 - ✅ Flagged decisions (high impact, low consensus)
 - ❌ Real-time notifications (async only)
@@ -323,7 +323,7 @@ For each decision, the agent uses tools to enrich extraction:
 
 ---
 
-### User Segment 2: souBIM Architects (3 Groups × 3 Architects)
+### User Segment 2: Atelier Norte Architects (3 Groups × 3 Architects)
 
 **Profile:**
 - Role: Senior architects, junior architects in 3 architectural teams/groups
@@ -388,12 +388,12 @@ For each decision, the agent uses tools to enrich extraction:
 
 | Decision Type | Tracked? | Created By | Visible To |
 |---|---|---|---|
-| **souBIM architectural decisions** | ✅ Yes | Architects | Gabriela + all architects |
+| **Atelier Norte architectural decisions** | ✅ Yes | Architects | Gabriela + all architects |
 | **External discipline decisions (MEP, Landscape, etc.)** | ✅ Yes, as context | System (from meeting transcripts) | Gabriela + relevant architects (read-only) |
 | **Client decisions/approvals** | ✅ Yes | System (extracted) | Gabriela + relevant architects |
 | **Other firm's architectural decisions (Type A projects)** | ⚠️ Contextual only | System | Gabriela + relevant architects (reference only) |
 
-**Key:** souBIM owns the "decision object" for its architectural choices. External disciplines' decisions are *recorded* to show impacts, but souBIM doesn't manage their decision workflows.
+**Key:** Atelier Norte owns the "decision object" for its architectural choices. External disciplines' decisions are *recorded* to show impacts, but Atelier Norte doesn't manage their decision workflows.
 
 ---
 
@@ -439,7 +439,7 @@ For each decision, the agent uses tools to enrich extraction:
    - Validation: Decision creation timestamps; team feedback; decision velocity
 
 4. **Enable Future Scaling**
-   - Goal: souBIM can handle 5-10 projects simultaneously without adding management overhead
+   - Goal: Atelier Norte can handle 5-10 projects simultaneously without adding management overhead
    - Metric: Same team size manages 2x current projects with same decision quality
    - Validation: Project capacity; quality metrics; team utilization
 
@@ -709,7 +709,7 @@ For each decision, the agent uses tools to enrich extraction:
 - ✅ Onboard faster by reading decision timeline
 - ✅ Document decisions automatically (no manual logging required)
 
-**For souBIM:**
+**For Atelier Norte:**
 - ✅ Survive maternity leave without knowledge loss
 - ✅ Enable Gabriela's transition to sales
 - ✅ Build institutional memory (decisions documented)
@@ -748,7 +748,7 @@ For each decision, the agent uses tools to enrich extraction:
 
 ### Phase 2 Features (Months 3-6 Post-Launch)
 
-Once MVP is live and souBIM has 3+ months of real decision data:
+Once MVP is live and Atelier Norte has 3+ months of real decision data:
 
 **2.1: Enhanced Decision Intelligence**
 - Real-time meeting intelligence (detect decisions as they happen in calls)
@@ -781,7 +781,7 @@ Once MVP is live and souBIM has 3+ months of real decision data:
 - Ensures completeness before Gabriela reviews
 
 **2.6: Custom ML Model Fine-Tuning**
-- Train model on 500+ labeled souBIM decisions
+- Train model on 500+ labeled Atelier Norte decisions
 - Specialized accuracy for architectural language
 - Cost drops to $0.001 per decision (vs. $0.0001 with LLM)
 - Faster inference; real-time capable
@@ -800,7 +800,7 @@ Once MVP is live and souBIM has 3+ months of real decision data:
 
 **2.9: Expand Knowledge Base Scope**
 - Phase 1: Same project_id only
-- Phase 2: Company-wide search (all souBIM projects)
+- Phase 2: Company-wide search (all Atelier Norte projects)
 - "In other projects, we made similar decisions..."
 - Better historical validation and pattern recognition
 
@@ -808,7 +808,7 @@ Once MVP is live and souBIM has 3+ months of real decision data:
 
 ### Phase 3 Features (Months 6-12 Post-Launch)
 
-Once souBIM has 12+ months of data and MVP is stable:
+Once Atelier Norte has 12+ months of data and MVP is stable:
 
 **3.1: Cross-Project Pattern Analysis**
 - "Similar decisions in Project A reversed 40 days later; Project B made same decision yesterday"
@@ -851,7 +851,7 @@ Once souBIM has 12+ months of data and MVP is stable:
 ### Long-Term Vision (1-2 Years)
 
 **Expansion to Enterprise Architecture Firms:**
-- Scale from 10-user souBIM to 100-user enterprise firms
+- Scale from 10-user Atelier Norte to 100-user enterprise firms
 - Multi-team management (separate Architecture, MEP, Landscape teams)
 - Cross-office decision coordination
 - Scalable deployment (self-hosted or SaaS)
@@ -878,12 +878,12 @@ Once souBIM has 12+ months of data and MVP is stable:
 
 ### Expansion Opportunities
 
-**Adjacent Markets (Post-souBIM Validation):**
+**Adjacent Markets (Post-Atelier Norte Validation):**
 
 1. **Other Architecture/BIM Firms** (primary expansion)
    - Target: 50-200 person architecture firms
-   - Problem same as souBIM: knowledge loss, decision tracking, autonomy
-   - Go-to-market: "See how souBIM scaled with DecisionLog"
+   - Problem same as Atelier Norte: knowledge loss, decision tracking, autonomy
+   - Go-to-market: "See how Atelier Norte scaled with DecisionLog"
 
 2. **Engineering Firms** (structural, MEP, civil)
    - Problem: Complex multi-discipline decisions
@@ -911,7 +911,7 @@ Once souBIM has 12+ months of data and MVP is stable:
 
 | Phase | Model | Customers | ARR |
 |-------|-------|-----------|-----|
-| **MVP** | Internal cost (souBIM) | — | $0 |
+| **MVP** | Internal cost (Atelier Norte) | — | $0 |
 | **Phase 2** | Freemium (limited users) | Early adopters | $50-100K |
 | **Phase 3** | SaaS subscription | 10-20 firms | $500K-1M |
 | **Year 2+** | Enterprise + consulting | 50+ firms | $5M+ |
@@ -921,7 +921,7 @@ Once souBIM has 12+ months of data and MVP is stable:
 ### Success Indicators for Post-MVP
 
 **Phase 2 Success:**
-- ✅ 50%+ souBIM architects use predictive features
+- ✅ 50%+ Atelier Norte architects use predictive features
 - ✅ Decision reversal rate drops 30% (better informed)
 - ✅ Gabriela spends <5 hrs/week on project decisions
 - ✅ 2-3 other architecture firms request product
@@ -1017,7 +1017,7 @@ Once souBIM has 12+ months of data and MVP is stable:
 - **Indexing:** None (Phase 1: <1000 decisions, exact search is fine)
 
 **Vector Embeddings (Phase 2+):**
-- Fine-tune sentence-transformers on souBIM architecture decisions
+- Fine-tune sentence-transformers on Atelier Norte architecture decisions
 - Improves accuracy to 95%+ for architectural language
 - Still local deployment, zero additional cost
 
@@ -1372,7 +1372,7 @@ Cost: Local computation, <1ms
    - Mitigation: Gather feedback intensively from 10 users
 
 6. **Single Language (Portuguese/English)**
-   - Assumption: souBIM meetings primarily Portuguese or English
+   - Assumption: Atelier Norte meetings primarily Portuguese or English
    - Trade-off: Won't work for other languages
    - Mitigation: Claude handles both well; add others in Phase 2
 
@@ -1525,7 +1525,7 @@ Cost: Local computation, <1ms
    - Validation: Timestamp comparison before/after
 
 7. **What if MEP/other disciplines demand access?**
-   - Assumption: Phase 1 is souBIM-only
+   - Assumption: Phase 1 is Atelier Norte-only
    - Risk: External teams want to manage their own decisions
    - Mitigation: Clear Phase 1 scope; discuss Phase 2 expansion
 

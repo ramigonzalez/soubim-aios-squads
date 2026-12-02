@@ -85,7 +85,7 @@
     "accessFor": "Access for {{name}}",
     "accessLabel": "Access level",
     "slugLabel": "Organization identifier",
-    "slugPlaceholder": "Organization identifier (e.g. dimas)",
+    "slugPlaceholder": "Organization identifier (e.g. horizonte)",
     "invite": "Invite",
     "remove": "Remove {{name}}",
     "removeConfirm": "Remove {{name}} from this project? Its members lose access immediately.",
@@ -152,7 +152,7 @@
       "participant_domain": "Participant domain is"
     },
     "placeholders": {
-      "title": "e.g. D/SEASON",
+      "title": "e.g. Edifício Aurora",
       "participant_email": "e.g. ana@client.com",
       "participant_domain": "e.g. client.com"
     },

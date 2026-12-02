@@ -228,7 +228,7 @@ class TestServing:
         a = w.a
         a.processed.thumbnail_key = f"org/{a.org.id}/sources/{a.processed.id}/thumbnail.jpg"
         db_session.commit()
-        _share(db_session, w.a_admin, a.project.id, "dimas", "viewer")
+        _share(db_session, w.a_admin, a.project.id, "horizonte", "viewer")
         assert status_of(meetings.get_meeting(a.processed.id, db=db_session, user=w.b_admin)) == 404
         a.processed.visibility = "shared"
         db_session.commit()

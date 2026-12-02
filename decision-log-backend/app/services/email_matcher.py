@@ -50,9 +50,9 @@ class EmailMatcherService:
             Project UUID string if matched, None if no match found
         """
         # Fetch all active projects for matching
-        # Story 12.2: the polled mailbox belongs to the platform organization (souBIM), so only
+        # Story 12.2: the polled mailbox belongs to the platform organization (Atelier Norte), so only
         # its projects are candidates — another organization could otherwise name a project after
-        # a common subject word and receive souBIM's emails.
+        # a common subject word and receive Atelier Norte's emails.
         platform_org = select(Organization.id).where(Organization.slug == DEFAULT_ORGANIZATION_SLUG)
         projects = (
             db.query(Project)

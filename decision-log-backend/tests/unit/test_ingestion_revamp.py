@@ -17,7 +17,7 @@ from tests.org_helpers import default_org_id, make_org_member
 NOW = datetime(2026, 3, 2, 14, 0)
 
 
-def _user(db: Session, email="gabriela@soubim.com", role="admin") -> User:
+def _user(db: Session, email="gabriela@ateliernorte.com", role="admin") -> User:
     user = User(email=email, password_hash=hash_password("password"), name=email.split("@")[0].title(), role="director")
     db.add(user)
     make_org_member(db, user, role)
@@ -63,7 +63,7 @@ class TestRouting:
         db_session.add(ProjectParticipant(project_id=project.id, name="Marina", email="marina@paisagismo.com", discipline="landscape"))
         db_session.commit()
         _source(db_session, project, source_type="email", title="Irrigação", email_thread_id="t1", ingestion_status="processed")
-        source = _source(db_session, project, source_type="email", title="RE: Irrigação", email_thread_id="t1", email_from="Marina <marina@paisagismo.com>", email_to=["gabriela@soubim.com"])
+        source = _source(db_session, project, source_type="email", title="RE: Irrigação", email_thread_id="t1", email_from="Marina <marina@paisagismo.com>", email_to=["gabriela@ateliernorte.com"])
         reasons = routing(db_session, source)["reasons"]
         assert {"code": "email_participant", "who": "Marina"} in reasons
         assert {"code": "email_thread"} in reasons
@@ -79,9 +79,9 @@ class TestRouting:
 
 class TestFlags:
     def test_external_participants_by_domain(self, db_session: Session):
-        _user(db_session, "gabriela@soubim.com")
+        _user(db_session, "gabriela@ateliernorte.com")
         project = _project(db_session)
-        source = _source(db_session, project, participants=[{"name": "Gabriela", "email": "gabriela@soubim.com"}, {"name": "Ana", "email": "ana@cliente.com"}])
+        source = _source(db_session, project, participants=[{"name": "Gabriela", "email": "gabriela@ateliernorte.com"}, {"name": "Ana", "email": "ana@cliente.com"}])
         assert {"kind": "info", "code": "external", "count": 1, "names": ["Ana"]} in flags(db_session, source, "high")
 
     def test_possible_duplicate(self, db_session: Session):
@@ -104,8 +104,8 @@ class TestPreview:
 
     def test_email_header_and_text(self, db_session: Session):
         project = _project(db_session)
-        source = _source(db_session, project, source_type="email", email_from="marina@x.com", email_to=["g@soubim.com"], raw_content="Seguem as zonas\n revisadas.")
-        assert preview(source) == [{"at": None, "who": "from_to", "text": "marina@x.com → g@soubim.com"}, {"at": None, "who": "text", "text": "Seguem as zonas revisadas."}]
+        source = _source(db_session, project, source_type="email", email_from="marina@x.com", email_to=["g@ateliernorte.com"], raw_content="Seguem as zonas\n revisadas.")
+        assert preview(source) == [{"at": None, "who": "from_to", "text": "marina@x.com → g@ateliernorte.com"}, {"at": None, "who": "text", "text": "Seguem as zonas revisadas."}]
 
 
 class TestCandidatePreview:

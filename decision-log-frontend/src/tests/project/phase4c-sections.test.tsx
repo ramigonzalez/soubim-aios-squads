@@ -23,8 +23,8 @@ const api = apiModule.default as unknown as Record<'get' | 'post' | 'put' | 'pat
 const httpError = (status: number, detail?: unknown) => Object.assign(new Error(String(status)), { response: { status, data: { detail } } })
 
 const ORGS = [
-  { organization_id: 'o-soubim', name: 'souBIM', slug: 'soubim', access: 'owner', invited_by: null, created_at: null },
-  { organization_id: 'o-dimas', name: 'DIMAS', slug: 'dimas', access: 'viewer', invited_by: 'u1', created_at: null },
+  { organization_id: 'o-atelier', name: 'Atelier Norte', slug: 'atelier-norte', access: 'owner', invited_by: null, created_at: null },
+  { organization_id: 'o-horizonte', name: 'Construtora Horizonte', slug: 'horizonte', access: 'viewer', invited_by: 'u1', created_at: null },
 ]
 const ROBOT = 'promem-drive@decisionlog.iam.gserviceaccount.com'
 const DRIVE = { configured: true, service_account_email: ROBOT, folder_id: null, folder_name: null, last_checked_at: null, error: null }
@@ -60,20 +60,20 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
       const section = (await screen.findByRole('heading', { name: 'Organizações com acesso' })).closest('section')!
       expect(section).toHaveTextContent('Salvo automaticamente')
       expect(within(section).getByText('Proprietária')).toBeInTheDocument()
-      expect(within(section).getByRole('combobox', { name: 'Acesso de DIMAS' })).toHaveTextContent('Leitor')
+      expect(within(section).getByRole('combobox', { name: 'Acesso de Construtora Horizonte' })).toHaveTextContent('Leitor')
 
-      await user.type(screen.getByLabelText('Identificador da organização'), 'dimas')
+      await user.type(screen.getByLabelText('Identificador da organização'), 'horizonte')
       await user.click(screen.getByRole('combobox', { name: 'Nível de acesso' }))
       await user.click(await screen.findByRole('option', { name: 'Colaborador' }))
       await user.click(screen.getByRole('button', { name: 'Convidar' }))
-      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/projects/p1/organizations', { organization_slug: 'dimas', access: 'contributor' }))
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/projects/p1/organizations', { organization_slug: 'horizonte', access: 'contributor' }))
 
-      await user.click(screen.getByRole('button', { name: 'Remover DIMAS' }))
+      await user.click(screen.getByRole('button', { name: 'Remover Construtora Horizonte' }))
       const dialog = await screen.findByRole('dialog', { name: 'Remover organização do projeto' })
       expect(dialog).toHaveTextContent('Os membros perdem o acesso imediatamente.')
       expect(api.delete).not.toHaveBeenCalled()
       await user.click(within(dialog).getByRole('button', { name: 'Remover acesso' }))
-      await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/projects/p1/organizations/o-dimas'))
+      await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/projects/p1/organizations/o-horizonte'))
     })
 
     it('explica um identificador que não existe', async () => {
@@ -92,7 +92,7 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
       wrap(<ProjectSharing projectId="p1" />)
       expect(await screen.findByText('Não foi possível carregar as organizações com acesso.')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-      expect(await screen.findByText('souBIM')).toBeInTheDocument()
+      expect(await screen.findByText('Atelier Norte')).toBeInTheDocument()
     })
   })
 
@@ -150,7 +150,7 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
     })
 
     it('recusa um domínio com @ antes da API e remove uma regra pelo botão rotulado', async () => {
-      api.get.mockResolvedValue({ data: [{ id: 'r1', project_id: 'p1', field: 'title', operator: 'contains', value: 'D/SEASON', created_at: null }] })
+      api.get.mockResolvedValue({ data: [{ id: 'r1', project_id: 'p1', field: 'title', operator: 'contains', value: 'Edifício Aurora', created_at: null }] })
       api.delete.mockResolvedValue({ data: {} })
       const user = userEvent.setup()
       wrap(<FathomRulesSection projectId="p1" />)
@@ -160,7 +160,7 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
       await user.click(screen.getByRole('button', { name: 'Adicionar regra' }))
       expect(await screen.findByRole('alert')).toHaveTextContent('um domínio não tem @')
       expect(api.post).not.toHaveBeenCalled()
-      await user.click(screen.getByRole('button', { name: 'Remover regra: Título contém "D/SEASON"' }))
+      await user.click(screen.getByRole('button', { name: 'Remover regra: Título contém "Edifício Aurora"' }))
       await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/projects/p1/fathom-rules/r1'))
     })
 
@@ -177,9 +177,9 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
   describe('Pasta do Google Drive', () => {
     it('linha de integração "Não conectada", escolhe uma pasta e mostra "Conectada"', async () => {
       api.get.mockImplementation((url: string) =>
-        Promise.resolve({ data: url.endsWith('/options') ? [{ id: 'f1', name: 'D/SEASON', shared_by: 'gabriela@soubim.com', shared_at: null, url: null }] : DRIVE }),
+        Promise.resolve({ data: url.endsWith('/options') ? [{ id: 'f1', name: 'Edifício Aurora', shared_by: 'gabriela@ateliernorte.com', shared_at: null, url: null }] : DRIVE }),
       )
-      api.put.mockResolvedValue({ data: { ...DRIVE, folder_id: 'f1', folder_name: 'D/SEASON' } })
+      api.put.mockResolvedValue({ data: { ...DRIVE, folder_id: 'f1', folder_name: 'Edifício Aurora' } })
       const user = userEvent.setup()
       wrap(<DriveFolderSection projectId="p1" title="4 · Documentos do Google Drive" />)
       expect(await screen.findByRole('heading', { name: '4 · Documentos do Google Drive' })).toBeInTheDocument()
@@ -188,15 +188,15 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
       const picker = screen.getByRole('combobox', { name: 'Pasta' })
       await waitFor(() => expect(picker).toBeEnabled())
       await user.click(picker)
-      await user.click(await screen.findByRole('option', { name: 'D/SEASON — compartilhada por gabriela@soubim.com' }))
+      await user.click(await screen.findByRole('option', { name: 'Edifício Aurora — compartilhada por gabriela@ateliernorte.com' }))
       await user.click(screen.getByRole('button', { name: 'Usar esta pasta' }))
       await waitFor(() => expect(api.put).toHaveBeenCalledWith('/projects/p1/drive-folder', { folder_id: 'f1' }))
-      expect(await screen.findByText('Pasta atual: D/SEASON')).toBeInTheDocument()
+      expect(await screen.findByText('Pasta atual: Edifício Aurora')).toBeInTheDocument()
       expect(screen.getByText(/Conectada · monitorando novos arquivos/)).toBeInTheDocument()
     })
 
     it('remove a pasta só depois do diálogo', async () => {
-      api.get.mockImplementation((url: string) => Promise.resolve({ data: url.endsWith('/options') ? [] : { ...DRIVE, folder_id: 'f1', folder_name: 'D/SEASON' } }))
+      api.get.mockImplementation((url: string) => Promise.resolve({ data: url.endsWith('/options') ? [] : { ...DRIVE, folder_id: 'f1', folder_name: 'Edifício Aurora' } }))
       api.delete.mockResolvedValue({ data: {} })
       const user = userEvent.setup()
       wrap(<DriveFolderSection projectId="p1" />)

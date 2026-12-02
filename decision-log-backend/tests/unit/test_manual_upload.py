@@ -21,12 +21,12 @@ TRANSCRIPT = "0:05 - Ana\n  Bom dia.\n"
 
 @pytest.fixture
 def org(db_session: Session):
-    return make_org(db_session, "souBIM", "soubim-test")
+    return make_org(db_session, "Atelier Norte", "atelier-norte-test")
 
 
 @pytest.fixture
 def user(db_session: Session, org) -> User:
-    u = User(email="rami@soubim.com", password_hash="x", name="Rami", role="director")
+    u = User(email="rami@ateliernorte.com", password_hash="x", name="Rami", role="director")
     db_session.add(u)
     make_org_member(db_session, u, "admin", org)
     db_session.commit()
@@ -35,7 +35,7 @@ def user(db_session: Session, org) -> User:
 
 @pytest.fixture
 def project(db_session: Session, org) -> Project:
-    p = Project(owner_organization_id=org.id, name="D/SEASON")
+    p = Project(owner_organization_id=org.id, name="Edifício Aurora")
     db_session.add(p)
     db_session.commit()
     return p
@@ -90,7 +90,7 @@ class TestPresign:
         assert code(exc) == 503
 
     def test_requires_write_access(self, db_session, org, user, project, fake_s3):
-        member = User(email="m@soubim.com", password_hash="x", name="M", role="architect")
+        member = User(email="m@ateliernorte.com", password_hash="x", name="M", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)
         db_session.commit()
@@ -236,7 +236,7 @@ class TestUploadToken:
 
     def test_token_of_user_a_used_by_user_b(self, db_session, org, user, project, fake_s3):
         up = self._uploaded(db_session, user, project, fake_s3)
-        b = User(email="b@soubim.com", password_hash="x", name="B", role="director")
+        b = User(email="b@ateliernorte.com", password_hash="x", name="B", role="director")
         db_session.add(b)
         make_org_member(db_session, b, "admin", org)
         db_session.commit()
@@ -273,12 +273,12 @@ class TestUploadToken:
 
 def test_upload_projects_lists_writable_projects(db_session, user, project):
     assert routes.upload_projects(db=db_session, user=user) == [
-        {"id": str(project.id), "name": "D/SEASON", "can_share": True}]
+        {"id": str(project.id), "name": "Edifício Aurora", "can_share": True}]
 
 
 class TestVisibility:
     def _member(self, db, org, project):
-        m = User(email="m@soubim.com", password_hash="x", name="M", role="architect")
+        m = User(email="m@ateliernorte.com", password_hash="x", name="M", role="architect")
         db.add(m)
         make_org_member(db, m, "member", org)
         assign_to_project(db, m, project)
@@ -311,18 +311,18 @@ class TestVisibility:
     def test_partner_internal_upload_is_hidden_from_the_owner_until_shared(self, db_session, user, project):
         from app.database.models import ProjectOrganization
 
-        dimas = make_org(db_session, "DIMAS", "dimas-test")
-        admin = User(email="admin@dimas.com", password_hash="x", name="DIMAS admin", role="client")
+        horizonte = make_org(db_session, "Construtora Horizonte", "horizonte-test")
+        admin = User(email="admin@horizonte.com", password_hash="x", name="Construtora Horizonte admin", role="client")
         db_session.add(admin)
-        make_org_member(db_session, admin, "admin", dimas)
-        db_session.add(ProjectOrganization(project_id=project.id, organization_id=dimas.id, access="contributor"))
+        make_org_member(db_session, admin, "admin", horizonte)
+        db_session.add(ProjectOrganization(project_id=project.id, organization_id=horizonte.id, access="contributor"))
         db_session.commit()
 
         body = complete(db_session, admin, project, transcript=TRANSCRIPT)
         src = db_session.get(Source, __import__("uuid").UUID(body["id"]))
-        assert (src.owner_organization_id, src.visibility) == (dimas.id, "internal")
+        assert (src.owner_organization_id, src.visibility) == (horizonte.id, "internal")
         assert source_visible(db_session, admin, src) is True
-        assert source_visible(db_session, user, src) is False  # souBIM does not see DIMAS-internal
+        assert source_visible(db_session, user, src) is False  # Atelier Norte does not see Construtora Horizonte-internal
         shared = complete(db_session, admin, project, transcript=TRANSCRIPT, visibility="shared")
         src2 = db_session.get(Source, __import__("uuid").UUID(shared["id"]))
         assert source_visible(db_session, user, src2) is True

@@ -1,8 +1,8 @@
 """Meeting visibility isolation suite (Story 12.4).
 
-Builds on the 12.2/12.3 isolation world (``tests/unit/test_org_isolation.py``): souBIM owns project A,
-DIMAS owns project B, project A is shared with DIMAS as viewer or contributor. souBIM's meetings are
-internal by default: DIMAS must not see them, their items or recordings on any endpoint until souBIM
+Builds on the 12.2/12.3 isolation world (``tests/unit/test_org_isolation.py``): Atelier Norte owns project A,
+Construtora Horizonte owns project B, project A is shared with Construtora Horizonte as viewer or contributor. Atelier Norte's meetings are
+internal by default: Construtora Horizonte must not see them, their items or recordings on any endpoint until Atelier Norte
 shares them; switching back hides them again. The owner organization always sees its meetings.
 """
 
@@ -79,11 +79,11 @@ def _search(db, user, project_id, term):
 
 @pytest.fixture(params=["viewer", "contributor"])
 def vis(request, db_session: Session, shared) -> SimpleNamespace:  # noqa: F811
-    """Project A shared with DIMAS (viewer / contributor); A's meetings internal (default); a souBIM manual
-    item without source; a DIMAS member assigned to project A."""
+    """Project A shared with Construtora Horizonte (viewer / contributor); A's meetings internal (default); a Atelier Norte manual
+    item without source; a Construtora Horizonte member assigned to project A."""
     w = shared.world
     a = w.a
-    _share(db_session, w.a_admin, a.project.id, "dimas", request.param)
+    _share(db_session, w.a_admin, a.project.id, "horizonte", request.param)
     manual = run(project_items.create_project_item(str(a.project.id), _item_body(), req(w.a_admin), db=db_session))
     assign_to_project(db_session, shared.b_member, a.project)
     db_session.commit()
@@ -111,7 +111,7 @@ class TestInternalMeetings:
 
         # the project is visible (12.3) …
         assert access.project_access_level(db_session, user, a.project) != access.NONE
-        # … but not souBIM's internal meetings or their items: list, facets, milestones, search
+        # … but not Atelier Norte's internal meetings or their items: list, facets, milestones, search
         listed = run(_list_items(db_session, user, pid))
         assert listed["items"] == [] and listed["total"] == 0
         assert listed["facets"] == {"item_types": {}, "source_types": {}, "disciplines": {}}
@@ -142,7 +142,7 @@ class TestInternalMeetings:
         assert not a_ids & {s["id"] for s in _list_sources(db_session, user)["sources"]}
         assert not a_ids & {s["id"] for s in _list_sources(db_session, user, None)["sources"]}
         assert not a_ids & {s["id"] for s in _history(db_session, user)["sources"]}
-        own_pending = 1 if who == "b_admin" else 0  # DIMAS's own project B (the member is not assigned to it)
+        own_pending = 1 if who == "b_admin" else 0  # Construtora Horizonte's own project B (the member is not assigned to it)
         assert run(ingestion.pending_count(r, db=db_session)) == {"pending": own_pending}
         assert _list_sources(db_session, user)["pending_count"] == own_pending
         # nothing changed
@@ -233,7 +233,7 @@ class TestSharedOrganizationMeetings:
     @pytest.fixture
     def contrib(self, db_session, shared):  # noqa: F811
         w = shared.world
-        _share(db_session, w.a_admin, w.a.project.id, "dimas", "contributor")
+        _share(db_session, w.a_admin, w.a.project.id, "horizonte", "contributor")
         db_session.commit()
         return w
 
@@ -249,11 +249,11 @@ class TestSharedOrganizationMeetings:
         item = run(project_items.create_project_item(pid, _item_body(), req(w.b_admin), db=db_session))
         assert db_session.get(ProjectItem, uuid.UUID(item["id"])).owner_organization_id == w.b.org.id
 
-        # DIMAS sees its own meeting and item …
+        # Construtora Horizonte sees its own meeting and item …
         assert str(source.id) in {s["id"] for s in _list_sources(db_session, w.b_admin)["sources"]}
         assert run(meetings.get_meeting(source.id, db=db_session, user=w.b_admin))["can_change_visibility"] is True
         assert item["id"] in {i["id"] for i in run(_list_items(db_session, w.b_admin, pid))["items"]}
-        # … souBIM (the project owner) does not
+        # … Atelier Norte (the project owner) does not
         assert str(source.id) not in {s["id"] for s in _list_sources(db_session, w.a_admin)["sources"]}
         assert run(ingestion.pending_count(req(w.a_admin), db=db_session)) == {"pending": 1}
         assert status_of(meetings.get_meeting(source.id, db=db_session, user=w.a_admin)) == 404
@@ -266,22 +266,22 @@ class TestSharedOrganizationMeetings:
             IngestionBatchAction(source_ids=[str(source.id)], action="approve"), req(w.a_admin), db=db_session))
         assert result["updated"] == 0
 
-        # DIMAS shares it → souBIM sees it (and, as project admin, can process it)
+        # Construtora Horizonte shares it → Atelier Norte sees it (and, as project admin, can process it)
         _set_visibility(db_session, w.b_admin, source.id, "shared")
         assert run(meetings.get_meeting(source.id, db=db_session, user=w.a_admin))["can_change_visibility"] is False
         assert str(source.id) in {s["id"] for s in _list_sources(db_session, w.a_admin)["sources"]}
 
     def test_webhook_id_of_another_organizations_internal_meeting_is_not_revealed(self, db_session, contrib):
         w = contrib
-        w.a.pending.webhook_id = "wh-soubim-internal"
+        w.a.pending.webhook_id = "wh-atelier-internal"
         db_session.commit()
-        payload = {"project_id": str(w.a.project.id), "webhook_id": "wh-soubim-internal", "transcript": "x"}
+        payload = {"project_id": str(w.a.project.id), "webhook_id": "wh-atelier-internal", "transcript": "x"}
         assert status_of(webhooks.receive_transcript(payload, req(w.b_admin), background_tasks=_no_tasks(),
                                                      db=db_session)) == 409
 
     def test_curation_upload_never_copies_another_organizations_internal_meeting(self, db_session, contrib):
         w = contrib
-        w.a.project.drive_folder_id = "soubim-folder"
+        w.a.project.drive_folder_id = "atelier-folder"
         db_session.commit()
         source = self._webhook(db_session, w.b_admin, w.a.project.id, "wh-c")
         uploads = []
@@ -295,6 +295,6 @@ class TestSharedOrganizationMeetings:
         assert uploads == []
         _set_visibility(db_session, w.b_admin, source.id, "shared")
         assert service.upload_to_storage(str(source.id)) is True
-        assert uploads == ["soubim-folder"]
+        assert uploads == ["atelier-folder"]
         # the owner organization's own internal meetings still go to its folder
         assert service.upload_to_storage(str(w.a.processed.id)) is True

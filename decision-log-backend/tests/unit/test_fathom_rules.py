@@ -38,12 +38,12 @@ class TestRuleCrud:
     def test_create_list_and_delete(self, db_session, user, project):
         created = create(db_session, user, project, "participant_domain", "  Cliente.com.br ")
         assert (created["field"], created["operator"], created["value"]) == ("participant_domain", "equals", "Cliente.com.br")
-        create(db_session, user, project, "title", "D/SEASON")
+        create(db_session, user, project, "title", "Edifício Aurora")
         listed = routes.list_rules(str(project.id), db=db_session, user=user)
         assert [(r["field"], r["operator"], r["value"]) for r in listed] == [
-            ("participant_domain", "equals", "Cliente.com.br"), ("title", "contains", "D/SEASON")]
+            ("participant_domain", "equals", "Cliente.com.br"), ("title", "contains", "Edifício Aurora")]
         routes.delete_rule(str(project.id), created["id"], db=db_session, user=user)
-        assert [r["value"] for r in routes.list_rules(str(project.id), db=db_session, user=user)] == ["D/SEASON"]
+        assert [r["value"] for r in routes.list_rules(str(project.id), db=db_session, user=user)] == ["Edifício Aurora"]
 
     def test_created_by_is_recorded(self, db_session, user, project):
         create(db_session, user, project)
@@ -95,7 +95,7 @@ class TestRuleCrud:
 
 class TestRulePermissions:
     def test_assigned_reviewer_can_manage_rules(self, db_session, org, project):
-        reviewer = new_user(db_session, "rev@soubim.com", org, "reviewer")
+        reviewer = new_user(db_session, "rev@ateliernorte.com", org, "reviewer")
         assign_to_project(db_session, reviewer, project)
         db_session.commit()
         rule = create(db_session, reviewer, project)
@@ -105,7 +105,7 @@ class TestRulePermissions:
     @pytest.mark.parametrize("role,assigned", [("member", True), ("reviewer", False), ("member", False)])
     def test_others_get_403(self, db_session, org, user, project, role, assigned):
         rule = create(db_session, user, project)
-        someone = new_user(db_session, f"{role}{assigned}@soubim.com", org, role)
+        someone = new_user(db_session, f"{role}{assigned}@ateliernorte.com", org, role)
         if assigned:
             assign_to_project(db_session, someone, project)
             db_session.commit()
@@ -120,7 +120,7 @@ class TestRulePermissions:
         assert db_session.query(ProjectFathomRule).count() == 1
 
     def test_admin_of_another_organization_gets_403(self, db_session, project):
-        outsider = new_user(db_session, "x@dimas.com", make_org(db_session, "DIMAS"), "admin")
+        outsider = new_user(db_session, "x@horizonte.com", make_org(db_session, "Construtora Horizonte"), "admin")
         with pytest.raises(HTTPException) as exc:
             routes.list_rules(str(project.id), db=db_session, user=outsider)
         assert exc.value.status_code == 403
@@ -140,9 +140,9 @@ class TestMatching:
         return ProjectFathomRule(field=field, operator=fathom_rules.OPERATORS[field], value=value)
 
     def test_title_contains_is_case_insensitive_and_ignores_whitespace(self):
-        facts = self.facts({"title": "  Reunião   D/SEASON  semanal "})
-        assert fathom_rules.rule_matches(self.rule("title", "  d/season "), facts)
-        assert fathom_rules.rule_matches(self.rule("title", "REUNIÃO d/season"), facts)
+        facts = self.facts({"title": "  Reunião   Edifício Aurora  semanal "})
+        assert fathom_rules.rule_matches(self.rule("title", "  edifício aurora "), facts)
+        assert fathom_rules.rule_matches(self.rule("title", "REUNIÃO edifício aurora"), facts)
         assert not fathom_rules.rule_matches(self.rule("title", "Obra X"), facts)
 
     def test_meeting_title_is_used_when_title_is_missing(self):
@@ -151,10 +151,10 @@ class TestMatching:
     def test_emails_and_domains_of_invitees_and_recorder(self):
         facts = self.facts({
             "calendar_invitees": [{"email": " Ana@Cliente.com.br "}, {"name": "no email"}, "junk", {"email_domain": "@Parceiro.com"}],
-            "recorded_by": {"email": "rami@soubim.com"},
+            "recorded_by": {"email": "rami@ateliernorte.com"},
         })
-        assert facts.emails == {"ana@cliente.com.br", "rami@soubim.com"}
-        assert facts.domains == {"cliente.com.br", "soubim.com", "parceiro.com"}
+        assert facts.emails == {"ana@cliente.com.br", "rami@ateliernorte.com"}
+        assert facts.domains == {"cliente.com.br", "ateliernorte.com", "parceiro.com"}
         assert fathom_rules.rule_matches(self.rule("participant_email", "ANA@cliente.com.br"), facts)
         assert fathom_rules.rule_matches(self.rule("participant_domain", "Cliente.com.br"), facts)
         assert fathom_rules.rule_matches(self.rule("participant_domain", "parceiro.com"), facts)
@@ -182,7 +182,7 @@ def second(db_session: Session, org) -> Project:
 
 
 class TestRouting:
-    """``conn`` (from the 13.9 tests) has a rule ``title contains "Coordenação"`` on ``project`` (D/SEASON)."""
+    """``conn`` (from the 13.9 tests) has a rule ``title contains "Coordenação"`` on ``project`` (Edifício Aurora)."""
 
     def test_one_match_is_imported_into_that_project(self, client, db_session, project, second, conn):
         add_rule(db_session, second, "title", "Obra X")
@@ -221,7 +221,7 @@ class TestRouting:
         listed = fathom_routes.fathom_unassigned(db=db_session, user=user)
         assert listed[0]["reason"] == "conflict"
         assert listed[0]["matched_projects"] == [
-            {"id": str(project.id), "name": "D/SEASON"}, {"id": str(second.id), "name": "Obra X"}]
+            {"id": str(project.id), "name": "Edifício Aurora"}, {"id": str(second.id), "name": "Obra X"}]
 
     def test_two_rules_of_one_project_are_one_match(self, client, db_session, project, conn):
         add_rule(db_session, project, "participant_email", "rami@example.com")
@@ -230,11 +230,11 @@ class TestRouting:
     def test_matched_projects_the_user_lost_access_to_are_not_listed(self, client, db_session, org, user, project, second, conn):
         add_rule(db_session, second, "title", "semanal")
         deliver(client, conn.id)
-        foreign_org = make_org(db_session, "DIMAS")
+        foreign_org = make_org(db_session, "Construtora Horizonte")
         second.owner_organization_id = foreign_org.id
         db_session.commit()
         listed = fathom_routes.fathom_unassigned(db=db_session, user=user)
-        assert [p["name"] for p in listed[0]["matched_projects"]] == ["D/SEASON"]
+        assert [p["name"] for p in listed[0]["matched_projects"]] == ["Edifício Aurora"]
 
     def test_archived_project_is_not_a_candidate(self, client, db_session, project, second, conn):
         add_rule(db_session, second, "title", "semanal")
@@ -244,7 +244,7 @@ class TestRouting:
         assert db_session.query(FathomImport).one().project_id == project.id
 
     def test_project_without_write_access_is_not_a_candidate(self, client, db_session, project, conn):
-        foreign = Project(owner_organization_id=make_org(db_session, "DIMAS").id, name="Alheio")
+        foreign = Project(owner_organization_id=make_org(db_session, "Construtora Horizonte").id, name="Alheio")
         db_session.add(foreign)
         db_session.commit()
         add_rule(db_session, foreign, "title", "semanal")  # rule of a project the user cannot write to
@@ -255,7 +255,7 @@ class TestRouting:
         """12.13 audit H1: another organization's rules on a project shared with us never route our meetings."""
         from app.database.models import ProjectOrganization
 
-        foreign = Project(owner_organization_id=make_org(db_session, "DIMAS").id, name="Projeto DIMAS")
+        foreign = Project(owner_organization_id=make_org(db_session, "Construtora Horizonte").id, name="Projeto Construtora Horizonte")
         db_session.add(foreign)
         db_session.flush()
         db_session.add(ProjectOrganization(project_id=foreign.id, organization_id=project.owner_organization_id,
@@ -269,7 +269,7 @@ class TestRouting:
         from app.database.models import ProjectOrganization
 
         db_session.query(ProjectFathomRule).delete()
-        foreign = Project(owner_organization_id=make_org(db_session, "DIMAS").id, name="Projeto DIMAS")
+        foreign = Project(owner_organization_id=make_org(db_session, "Construtora Horizonte").id, name="Projeto Construtora Horizonte")
         db_session.add(foreign)
         db_session.flush()
         db_session.add(ProjectOrganization(project_id=foreign.id, organization_id=project.owner_organization_id,

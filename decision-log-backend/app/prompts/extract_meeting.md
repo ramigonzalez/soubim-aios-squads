@@ -75,7 +75,7 @@ Use ONLY these discipline identifiers:
 ## Speakers
 
 - Each transcript turn starts with `M:SS - Speaker Name` (sometimes followed by the company in parentheses). Use the speaker's name without the company for `who` and `owner`.
-- A turn marked `⚠️ Name / Name [reason]` has an **uncertain speaker** (e.g. several people sharing one microphone). Attribute it to the group exactly as written (`"who": "Camila / Erica"`); never pick one of them. A single name with `⚠️ [overlapping speech]` may contain words from other speakers — use the context.
+- A turn marked `⚠️ Name / Name [reason]` has an **uncertain speaker** (e.g. several people sharing one microphone). Attribute it to the group exactly as written (`"who": "Beatriz / Carla"`); never pick one of them. A single name with `⚠️ [overlapping speech]` may contain words from other speakers — use the context.
 
 ## Meeting Summary
 

@@ -1,7 +1,7 @@
 """Item review by role (Story 12.6): approve / reject / edit / restore, bulk, visibility of unreviewed items.
 
-Builds on the 12.2-12.4 isolation world (souBIM owns project A, shared with DIMAS as viewer / contributor,
-souBIM's meeting shared) and on extraction versions (13.7): reviews live on a run's items.
+Builds on the 12.2-12.4 isolation world (Atelier Norte owns project A, shared with Construtora Horizonte as viewer / contributor,
+Atelier Norte's meeting shared) and on extraction versions (13.7): reviews live on a run's items.
 """
 
 import json
@@ -62,7 +62,7 @@ def _ids(data):
 
 @pytest.fixture
 def rv(db_session, vis):  # noqa: F811
-    """World where souBIM's meeting is shared with DIMAS and its milestone decision is pending."""
+    """World where Atelier Norte's meeting is shared with Construtora Horizonte and its milestone decision is pending."""
     a = vis.a
     _set_visibility(db_session, vis.w.a_admin, a.processed.id, "shared")
     a.item.review_status = "pending"
@@ -100,7 +100,7 @@ class TestWhoCanReview:
     def test_only_owner_organization_admins(self, db_session, rv):
         w = rv.w
         assert _review(db_session, w.a_admin, rv.pid, rv.item_id, "approved")["review_status"] == "approved"
-        # souBIM member (write), DIMAS admin (viewer / contributor share), DIMAS member, third organization
+        # Atelier Norte member (write), Construtora Horizonte admin (viewer / contributor share), Construtora Horizonte member, third organization
         for user in (w.a_member, w.b_admin, rv.b_member, rv.third_admin, w.nobody):
             for call in (
                 lambda: item_reviews.review_item(rv.pid, rv.item_id, item_reviews.ReviewBody(status="rejected"),
@@ -320,7 +320,7 @@ class TestRunSwitching:
         db_session.commit()
         v1, v2 = db_session.query(ExtractionRun).filter(ExtractionRun.source_id == source.id).order_by(
             ExtractionRun.version).all()
-        # v2 is active: its item is pending (hidden from DIMAS), v1's reviewed item is not listed at all
+        # v2 is active: its item is pending (hidden from Construtora Horizonte), v1's reviewed item is not listed at all
         owner_view = {i["statement"]: i["review_status"] for i in _list(db_session, w.a_admin, pid)["items"]}
         assert owner_view["Fresh"] == "pending" and "Reviewed v1" not in owner_view
         assert "Fresh" not in {i["statement"] for i in _list(db_session, w.b_admin, pid)["items"]}

@@ -20,11 +20,11 @@ const service = integrationsService as unknown as Record<
   'getDriveFolder' | 'listDriveFolderOptions' | 'setDriveFolder' | 'clearDriveFolder', Mocked
 >
 
-const ROBOT = 'promem-drive@decisionlog-soubim.iam.gserviceaccount.com'
+const ROBOT = 'promem-drive@promem-test.iam.gserviceaccount.com'
 const EMPTY = { configured: true, service_account_email: ROBOT, folder_id: null, folder_name: null, last_checked_at: null, error: null }
 const OPTIONS = [
-  { id: 'f1', name: 'D/SEASON', shared_by: 'gabriela@eusoubim.com', shared_at: null, url: null },
-  { id: 'f2', name: 'Outro', shared_by: 'ana@eusoubim.com', shared_at: null, url: null },
+  { id: 'f1', name: 'Edifício Aurora', shared_by: 'gabriela@ateliernorte.com', shared_at: null, url: null },
+  { id: 'f2', name: 'Outro', shared_by: 'ana@ateliernorte.com', shared_at: null, url: null },
 ]
 
 /** Opens the Radix folder picker once the options have loaded */
@@ -54,7 +54,7 @@ describe('DriveFolderSection (Story 12.9)', () => {
     await i18n.changeLanguage('en')
     service.getDriveFolder.mockResolvedValue(EMPTY)
     service.listDriveFolderOptions.mockResolvedValue(OPTIONS)
-    service.setDriveFolder.mockResolvedValue({ ...EMPTY, folder_id: 'f1', folder_name: 'D/SEASON' })
+    service.setDriveFolder.mockResolvedValue({ ...EMPTY, folder_id: 'f1', folder_name: 'Edifício Aurora' })
     service.clearDriveFolder.mockResolvedValue(undefined)
   })
 
@@ -65,7 +65,7 @@ describe('DriveFolderSection (Story 12.9)', () => {
     expect(screen.getByText(ROBOT)).toBeInTheDocument()
     expect(screen.getByText('Not connected')).toBeInTheDocument()
     await openFolders(user)
-    expect(await screen.findByRole('option', { name: /D\/SEASON — shared by gabriela@eusoubim.com/ })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: /Edifício Aurora — shared by gabriela@ateliernorte.com/ })).toBeInTheDocument()
   })
 
   it('renders nothing when the user cannot manage it (403)', async () => {
@@ -88,7 +88,7 @@ describe('DriveFolderSection (Story 12.9)', () => {
     service.setDriveFolder.mockRejectedValue({ response: { status: 409, data: { detail: 'folder_in_use' } } })
     const user = userEvent.setup()
     wrap()
-    await pickFolder(user, /D\/SEASON/)
+    await pickFolder(user, /Edifício Aurora/)
     await user.click(screen.getByRole('button', { name: 'Use this folder' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('already feeds another project')
   })
@@ -103,30 +103,30 @@ describe('DriveFolderSection (Story 12.9)', () => {
   it('chooses a folder', async () => {
     const user = userEvent.setup()
     wrap()
-    await pickFolder(user, /D\/SEASON/)
+    await pickFolder(user, /Edifício Aurora/)
     await user.click(screen.getByRole('button', { name: 'Use this folder' }))
     await waitFor(() => expect(service.setDriveFolder).toHaveBeenCalledWith('p1', 'f1'))
-    expect(await screen.findByText('Current folder: D/SEASON')).toBeInTheDocument()
+    expect(await screen.findByText('Current folder: Edifício Aurora')).toBeInTheDocument()
   })
 
   it('shows the API reason when the folder is refused', async () => {
     service.setDriveFolder.mockRejectedValue({ response: { status: 403, data: { detail: 'folder_not_shared_by_organization' } } })
     const user = userEvent.setup()
     wrap()
-    await pickFolder(user, /D\/SEASON/)
+    await pickFolder(user, /Edifício Aurora/)
     await user.click(screen.getByRole('button', { name: 'Use this folder' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('not shared by someone in your organization')
   })
 
   it('shows the current folder, its poll error, and removes it after confirming', async () => {
-    service.getDriveFolder.mockResolvedValue({ ...EMPTY, folder_id: 'f1', folder_name: 'D/SEASON', error: 'folder_not_accessible' })
+    service.getDriveFolder.mockResolvedValue({ ...EMPTY, folder_id: 'f1', folder_name: 'Edifício Aurora', error: 'folder_not_accessible' })
     const user = userEvent.setup()
     wrap()
-    expect(await screen.findByText('Current folder: D/SEASON')).toBeInTheDocument()
+    expect(await screen.findByText('Current folder: Edifício Aurora')).toBeInTheDocument()
     expect(screen.getByText(/Is it still shared/)).toBeInTheDocument()
     await openFolders(user)
     expect(await screen.findByRole('option', { name: /Outro/ })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /D\/SEASON/ })).not.toBeInTheDocument() // the current one is not offered again
+    expect(screen.queryByRole('option', { name: /Edifício Aurora/ })).not.toBeInTheDocument() // the current one is not offered again
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Remove folder' }))
     const dialog = await screen.findByRole('dialog')

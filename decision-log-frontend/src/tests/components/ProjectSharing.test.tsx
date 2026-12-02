@@ -20,17 +20,17 @@ import api from '../../services/api'
 const mockedApi = vi.mocked(api)
 
 const owner: ProjectOrganization = {
-  organization_id: 'org-soubim',
-  name: 'souBIM',
-  slug: 'soubim',
+  organization_id: 'org-atelier',
+  name: 'Atelier Norte',
+  slug: 'atelier-norte',
   access: 'owner',
   invited_by: null,
   created_at: null,
 }
-const dimas: ProjectOrganization = {
-  organization_id: 'org-dimas',
-  name: 'DIMAS',
-  slug: 'dimas',
+const horizonte: ProjectOrganization = {
+  organization_id: 'org-horizonte',
+  name: 'Construtora Horizonte',
+  slug: 'horizonte',
   access: 'viewer',
   invited_by: 'user-1',
   created_at: '2026-10-06T10:00:00Z',
@@ -59,16 +59,16 @@ describe('ProjectSharing (Story 12.3)', () => {
   })
 
   it('lists the owner and shared organizations', async () => {
-    listReturns([owner, dimas])
+    listReturns([owner, horizonte])
     renderSharing()
     expect(await screen.findByText('Organizations with access')).toBeInTheDocument()
     expect(mockedApi.get).toHaveBeenCalledWith('/projects/p1/organizations')
-    expect(screen.getByText('souBIM')).toBeInTheDocument()
+    expect(screen.getByText('Atelier Norte')).toBeInTheDocument()
     expect(screen.getByText('Owner')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Access for DIMAS' })).toHaveTextContent('Viewer')
+    expect(screen.getByRole('combobox', { name: 'Access for Construtora Horizonte' })).toHaveTextContent('Viewer')
     // the owner cannot be changed or removed
-    expect(screen.queryByLabelText('Access for souBIM')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Remove souBIM')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Access for Atelier Norte')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Remove Atelier Norte')).not.toBeInTheDocument()
   })
 
   it('renders nothing when the user cannot manage shares', async () => {
@@ -80,16 +80,16 @@ describe('ProjectSharing (Story 12.3)', () => {
 
   it('invites an organization by identifier', async () => {
     listReturns([owner])
-    mockedApi.post.mockResolvedValue({ data: { ...dimas, access: 'contributor' } })
+    mockedApi.post.mockResolvedValue({ data: { ...horizonte, access: 'contributor' } })
     renderSharing()
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText('Organization identifier'), ' dimas ')
+    await user.type(await screen.findByLabelText('Organization identifier'), ' horizonte ')
     await user.click(screen.getByRole('combobox', { name: 'Access level' }))
     await user.click(await screen.findByRole('option', { name: 'Contributor' }))
     await user.click(screen.getByRole('button', { name: 'Invite' }))
     await waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/projects/p1/organizations', {
-        organization_slug: 'dimas',
+        organization_slug: 'horizonte',
         access: 'contributor',
       })
     )
@@ -107,20 +107,20 @@ describe('ProjectSharing (Story 12.3)', () => {
   })
 
   it('changes access and removes an organization', async () => {
-    listReturns([owner, dimas])
-    mockedApi.patch.mockResolvedValue({ data: { ...dimas, access: 'contributor' } })
+    listReturns([owner, horizonte])
+    mockedApi.patch.mockResolvedValue({ data: { ...horizonte, access: 'contributor' } })
     mockedApi.delete.mockResolvedValue({ data: {} })
     renderSharing()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('combobox', { name: 'Access for DIMAS' }))
+    await user.click(await screen.findByRole('combobox', { name: 'Access for Construtora Horizonte' }))
     await user.click(await screen.findByRole('option', { name: 'Contributor' }))
-    await waitFor(() => expect(mockedApi.patch).toHaveBeenCalledWith('/projects/p1/organizations/org-dimas', { access: 'contributor' }))
-    await user.click(screen.getByRole('button', { name: 'Remove DIMAS' }))
+    await waitFor(() => expect(mockedApi.patch).toHaveBeenCalledWith('/projects/p1/organizations/org-horizonte', { access: 'contributor' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Construtora Horizonte' }))
     // destructive: a Dialog that names the action, nothing removed yet
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Remove DIMAS from this project?')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Remove Construtora Horizonte from this project?')
     expect(mockedApi.delete).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Remove access' }))
-    await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/projects/p1/organizations/org-dimas'))
+    await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/projects/p1/organizations/org-horizonte'))
   })
 
   describe('in Portuguese', () => {
@@ -128,7 +128,7 @@ describe('ProjectSharing (Story 12.3)', () => {
 
     it('uses the pt-BR section title', async () => {
       await i18n.changeLanguage('pt-BR')
-      listReturns([owner, dimas])
+      listReturns([owner, horizonte])
       renderSharing()
       expect(await screen.findByText('Organizações com acesso')).toBeInTheDocument()
       expect(screen.getByText('Proprietária')).toBeInTheDocument()

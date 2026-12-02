@@ -53,7 +53,7 @@ def test_normalize_and_terms():
 
 
 def test_finds_projects_items_and_meetings_ignoring_case_and_accents(client, pg_session: Session):
-    _, headers = _user(pg_session, "gabriela@soubim.com")
+    _, headers = _user(pg_session, "gabriela@ateliernorte.com")
     project, meeting = _project(pg_session, "Residential Tower Alpha", default_org_id(pg_session), "Torre de 50 pavimentos")
     _item(pg_session, project, meeting, "Concreto C50 nos pilares da fundação", title="Concreto C50", is_milestone=True)
     _item(pg_session, project, meeting, "Paleta da fachada")
@@ -72,7 +72,7 @@ def test_finds_projects_items_and_meetings_ignoring_case_and_accents(client, pg_
 
 
 def test_never_shows_what_the_user_cannot_see(client, pg_session: Session):
-    _, headers = _user(pg_session, "gabriela@soubim.com")
+    _, headers = _user(pg_session, "gabriela@ateliernorte.com")
     mine, my_meeting = _project(pg_session, "Torre Alpha", default_org_id(pg_session))
     _item(pg_session, mine, my_meeting, "Viga de transição aprovada")
     _item(pg_session, mine, my_meeting, "Viga de transição recusada", review_status="rejected")
@@ -89,14 +89,14 @@ def test_never_shows_what_the_user_cannot_see(client, pg_session: Session):
 
 
 def test_members_only_see_projects_they_are_assigned_to(client, pg_session: Session):
-    _, headers = _user(pg_session, "membro@soubim.com", role="member")
+    _, headers = _user(pg_session, "membro@ateliernorte.com", role="member")
     _project(pg_session, "Torre Alpha", default_org_id(pg_session))
     body = client.get("/api/search", params={"q": "torre"}, headers=headers).json()
     assert body["projects"] == [] and body["meetings"] == []
 
 
 def test_short_queries_and_wildcards(client, pg_session: Session):
-    _, headers = _user(pg_session, "gabriela@soubim.com")
+    _, headers = _user(pg_session, "gabriela@ateliernorte.com")
     project, meeting = _project(pg_session, "Torre Alpha", default_org_id(pg_session))
     _item(pg_session, project, meeting, "Reduzir 10% do custo")
     assert client.get("/api/search", params={"q": "t"}, headers=headers).json()["projects"] == []
@@ -106,7 +106,7 @@ def test_short_queries_and_wildcards(client, pg_session: Session):
 
 
 def test_limit_and_more_flags(client, pg_session: Session):
-    _, headers = _user(pg_session, "gabriela@soubim.com")
+    _, headers = _user(pg_session, "gabriela@ateliernorte.com")
     project, meeting = _project(pg_session, "Torre Alpha", default_org_id(pg_session))
     for n in range(4):
         _item(pg_session, project, meeting, f"Pilar {n} reforçado")

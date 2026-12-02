@@ -6,7 +6,7 @@
 **Status:** E12 + E13 implemented and merged (2026-10-06); open decisions and live tests in each story's `Assumptions & gaps` — E14 not started
 **Product Owner:** Rami (with Youval)
 **For:** DecisionLog V3 — multi-company access and recording ingestion
-**Source:** Pilot with the first real meeting (souBIM + DIMAS, D/SEASON, 2026-09-04) and the spikes listed in [Proven by spikes](#proven-by-spikes)
+**Source:** Pilot with the first real meeting (Atelier Norte + Construtora Horizonte, Edifício Aurora, 2026-09-04) and the spikes listed in [Proven by spikes](#proven-by-spikes)
 
 ---
 
@@ -56,18 +56,18 @@ Interface labels in Brazilian Portuguese (i18next, pt-BR default, en fallback) f
 
 ### Epic Description
 
-Today DecisionLog has no organization concept: one global `director` role, projects with members, and every director sees everything. V3 makes **each company an organization** (souBIM, DIMAS, and future AEC firms). An organization owns its projects and meetings; a **project can be shared with other organizations**; each organization keeps **internal meetings** that only its members see, and can mark meetings **shared** on a shared project. DIMAS (Construtora) may become a direct customer, so the model treats every company the same — souBIM is not special-cased.
+Today DecisionLog has no organization concept: one global `director` role, projects with members, and every director sees everything. V3 makes **each company an organization** (Atelier Norte, Construtora Horizonte, and future AEC firms). An organization owns its projects and meetings; a **project can be shared with other organizations**; each organization keeps **internal meetings** that only its members see, and can mark meetings **shared** on a shared project. Construtora Horizonte may become a direct customer, so the model treats every company the same — Atelier Norte is not special-cased.
 
 ### Business Value
 
-- Clients can log in and see the decisions of the projects they share with souBIM — no more exporting
-- Internal meetings stay internal (souBIM internal reviews, DIMAS internal meetings)
-- Ready for the next customer (e.g. DIMAS Construtora with its own projects and partners)
+- Clients can log in and see the decisions of the projects they share with Atelier Norte — no more exporting
+- Internal meetings stay internal (Atelier Norte internal reviews, Construtora Horizonte internal meetings)
+- Ready for the next customer (e.g. Construtora Horizonte with its own projects and partners)
 - Roles per organization replace the single global `director` role (also answers "who can approve/edit items")
 
 ### Success Criteria
 
-- [ ] Every user belongs to at least one organization with a role; existing data migrated to souBIM
+- [ ] Every user belongs to at least one organization with a role; existing data migrated to Atelier Norte
 - [ ] No API returns another organization's projects, meetings, items or recordings (isolation tests)
 - [ ] A project can be shared with another organization at owner / contributor / viewer level
 - [ ] A meeting is internal by default; shared meetings are visible to all organizations on the project
@@ -123,7 +123,7 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 ### Business Value
 
 - No more hand-run scripts per meeting (today: ~6 manual steps, see `data/tools/*/README.md`)
-- Each client imports their own Fathom meetings — access never goes through souBIM's account
+- Each client imports their own Fathom meetings — access never goes through Atelier Norte's account
 - Recordings stay private and cheap (~$1/month per 100 meetings on R2), playable with seeking
 - Any meeting source works (manual .mp4 / .txt), not only Fathom
 - Extraction results are versioned and can be rolled back
@@ -189,7 +189,7 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 
 ### Epic Description
 
-Fathom attributes speech by microphone, so several people sharing one room microphone appear as one person (D/SEASON: 62% of what Fathom labeled "Debora" was Debora). The local pipeline (WhisperX + pyannote + voiceprints + by-ear labeling) fixed this for the pilot. E14 moves it into the app: transcription and speaker separation on a **serverless GPU**, then a **"Revisar falantes" screen** where a person listens to each detected voice and names it, before extraction.
+Fathom attributes speech by microphone, so several people sharing one room microphone appear as one person (Edifício Aurora: 62% of what Fathom labeled "Ana" was Ana). The local pipeline (WhisperX + pyannote + voiceprints + by-ear labeling) fixed this for the pilot. E14 moves it into the app: transcription and speaker separation on a **serverless GPU**, then a **"Revisar falantes" screen** where a person listens to each detected voice and names it, before extraction.
 
 ### Business Value
 
@@ -199,7 +199,7 @@ Fathom attributes speech by microphone, so several people sharing one room micro
 
 ### Success Criteria
 
-- [ ] Real GPU time and cost per meeting measured on D/SEASON before committing (target ≤ $0.20/meeting)
+- [ ] Real GPU time and cost per meeting measured on Edifício Aurora before committing (target ≤ $0.20/meeting)
 - [ ] Transcription + speaker separation run as a worker job on a GPU provider
 - [ ] Reviewer names voices from audio clips in the app; transcript rebuilt with names and ⚠️ markers
 - [ ] A meeting can keep both the Fathom and the re-transcribed transcript
@@ -256,7 +256,7 @@ Fathom attributes speech by microphone, so several people sharing one room micro
 ## DELIVERY TIMELINE
 
 **Phase A — Organizations (E12: 12.1–12.5)**
-**Gate:** isolation tests pass (no cross-organization data in any endpoint); souBIM data migrated; a DIMAS test user sees only D/SEASON shared meetings.
+**Gate:** isolation tests pass (no cross-organization data in any endpoint); Atelier Norte data migrated; a Construtora Horizonte test user sees only Edifício Aurora shared meetings.
 
 **Phase B — Recording ingestion (7.11, E13: 13.1–13.8)**
 **Gate:** a client connects their own Fathom, imports a recording into a shared project, it is extracted by the worker, approved in Ingestão and played in the meeting viewer — on the Railway deployment.
@@ -295,8 +295,8 @@ Throwaway tests run on 2026-10-04/05 (scripts kept locally in `data/tools/`, not
 |---|---|
 | Fathom OAuth (`data/tools/fathom/oauth_test.py`) | Connect → token (24 h + refresh), list meetings, `POST /recordings/{id}/download` → poll → MP4 in ~15 s (26 s test video). Authorize `https://fathom.video/external/v1/oauth2/authorize`, token `https://fathom.video/external/v1/oauth2/token` (the docs' `api.fathom.ai` token URL is wrong). Redirect must be HTTPS (ngrok in dev). Tested with the app owner's own account only |
 | Private storage (`data/tools/storage/s3_test.py`) | SeaweedFS (S3 API): Fathom → storage streaming, private bucket (403 anonymous), signed links with Range (206) and expiry, 761 MB multipart, browser playback seeking to 33:40 |
-| Speaker separation (`data/tools/transcription/`) | WhisperX large-v3 + pyannote community-1 on CPU (~1.5 h / 98 min); by-ear labeling of voices; room-mic voices can't be separated by voiceprint (⚠️ `Camila / Erica`) |
-| Extraction (`data/eval/dseason-2026-09-04/`) | Same prompt on Haiku 4.5 / Sonnet 5.5 / Opus 5.5 via Claude Code CLI; Opus most complete; all exceed the in-app 4096-token limit (7.11) |
+| Speaker separation (`data/tools/transcription/`) | WhisperX large-v3 + pyannote community-1 on CPU (~1.5 h / 98 min); by-ear labeling of voices; room-mic voices can't be separated by voiceprint (⚠️ `Beatriz / Carla`) |
+| Extraction (`data/eval/aurora-2026-09-04/`) | Same prompt on Haiku 4.5 / Sonnet 5.5 / Opus 5.5 via Claude Code CLI; Opus most complete; all exceed the in-app 4096-token limit (7.11) |
 
 ---
 

@@ -1,23 +1,23 @@
 import { describe, it, expect } from 'vitest'
 import { formatSeconds, meetingLink, parseTranscript, timestampToSeconds, turnIndexAt } from '../../lib/transcript'
 
-const RAW = `souBIM + DIMAS | D/SEASON - Quinzenal - September 04
+const RAW = `Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal - September 04
 Re-transcribed locally.
 
 ---
 
-0:00 - Camila Bittencourt Ivo (Dimas Construções)
+0:00 - Beatriz Lima (Construtora Horizonte)
   Oi, oi, oi,
 
-0:02 - Gabriela Cavalheiro (eusoubim.com)
+0:02 - Gabriela Martins (ateliernorte.com)
   bom dia. Olá, bom
   dia.
 
-1:09 - ⚠️ Camila / Erica [mixed voices, overlapping speech]
-  A outra reunião não é tão gostosa.
+1:09 - ⚠️ Beatriz / Carla [mixed voices, overlapping speech]
+  A próxima reunião fica para quinta.
 
-1:20:05 - Gabriela Cavalheiro (eusoubim.com)
-  Caderno de detalhes.
+1:20:05 - Gabriela Martins (ateliernorte.com)
+  Quadro de áreas revisado.
 `
 
 describe('timestampToSeconds', () => {
@@ -50,12 +50,12 @@ describe('parseTranscript', () => {
   })
 
   it('drops the company from the speaker and joins multi-line speech', () => {
-    expect(turns[1].speaker).toBe('Gabriela Cavalheiro')
+    expect(turns[1].speaker).toBe('Gabriela Martins')
     expect(turns[1].text).toBe('bom dia. Olá, bom dia.')
   })
 
   it('keeps uncertain-speaker markers and reasons', () => {
-    expect(turns[2]).toMatchObject({ speaker: 'Camila / Erica', uncertain: true, reason: 'mixed voices, overlapping speech' })
+    expect(turns[2]).toMatchObject({ speaker: 'Beatriz / Carla', uncertain: true, reason: 'mixed voices, overlapping speech' })
     expect(turns[1].uncertain).toBe(false)
   })
 

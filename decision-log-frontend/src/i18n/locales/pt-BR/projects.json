@@ -85,7 +85,7 @@
     "accessFor": "Acesso de {{name}}",
     "accessLabel": "Nível de acesso",
     "slugLabel": "Identificador da organização",
-    "slugPlaceholder": "Identificador da organização (ex.: dimas)",
+    "slugPlaceholder": "Identificador da organização (ex.: horizonte)",
     "invite": "Convidar",
     "remove": "Remover {{name}}",
     "removeConfirm": "Remover {{name}} deste projeto? Os membros perdem o acesso imediatamente.",
@@ -152,7 +152,7 @@
       "participant_domain": "Domínio do participante é"
     },
     "placeholders": {
-      "title": "ex.: D/SEASON",
+      "title": "ex.: Edifício Aurora",
       "participant_email": "ex.: ana@cliente.com",
       "participant_domain": "ex.: cliente.com"
     },

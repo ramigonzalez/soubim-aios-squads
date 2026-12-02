@@ -53,8 +53,8 @@ def _item(db: Session, project, source, statement="Concreto C50", **over):
 
 
 def test_events_of_the_last_two_weeks(client, pg_session: Session):
-    me, headers = _user(pg_session, "gabriela@soubim.com")
-    other, _ = _user(pg_session, "carlos@soubim.com")
+    me, headers = _user(pg_session, "gabriela@ateliernorte.com")
+    other, _ = _user(pg_session, "carlos@ateliernorte.com")
     project = _project(pg_session, default_org_id(pg_session))
     _source(pg_session, project, status="pending", title="Coordenação MEP")
     meeting = _source(pg_session, project)
@@ -78,7 +78,7 @@ def test_events_of_the_last_two_weeks(client, pg_session: Session):
 
 
 def test_read_one_and_read_all(client, pg_session: Session):
-    _, headers = _user(pg_session, "gabriela@soubim.com")
+    _, headers = _user(pg_session, "gabriela@ateliernorte.com")
     project = _project(pg_session, default_org_id(pg_session))
     _source(pg_session, project, status="pending", title="A")
     _source(pg_session, project, status="pending", title="B")
@@ -95,7 +95,7 @@ def test_read_one_and_read_all(client, pg_session: Session):
 
 
 def test_marking_a_milestone_records_who_and_when(client, pg_session: Session):
-    me, headers = _user(pg_session, "gabriela@soubim.com")
+    me, headers = _user(pg_session, "gabriela@ateliernorte.com")
     project = _project(pg_session, default_org_id(pg_session))
     item = _item(pg_session, project, _source(pg_session, project))
     assert client.patch(f"/api/projects/{project.id}/items/{item.id}", headers=headers, json={"is_milestone": True}).status_code == 200
@@ -106,8 +106,8 @@ def test_marking_a_milestone_records_who_and_when(client, pg_session: Session):
 
 
 def test_only_what_the_user_can_see_and_review(client, pg_session: Session):
-    member, member_headers = _user(pg_session, "membro@soubim.com", role="member")
-    _, admin_headers = _user(pg_session, "gabriela@soubim.com")
+    member, member_headers = _user(pg_session, "membro@ateliernorte.com", role="member")
+    _, admin_headers = _user(pg_session, "gabriela@ateliernorte.com")
     project = _project(pg_session, default_org_id(pg_session))
     _source(pg_session, project, status="pending", title="Pendente")
     meeting = _source(pg_session, project)

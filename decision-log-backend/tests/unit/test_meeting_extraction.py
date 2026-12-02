@@ -13,43 +13,43 @@ from app.services import extraction_v2, ingestion_pipeline
 from app.services.extraction_v2 import ExtractionError, extract_meeting, run_meeting_extraction
 from tests.org_helpers import default_org_id
 
-TRANSCRIPT = """souBIM + DIMAS | D/SEASON - Quinzenal
+TRANSCRIPT = """Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal
 
 ---
 
-33:40 - Debora Rezende Gagliotti (Dimas Construções)
-  Quando tem soleira, ela é feita com o mesmo revestimento cerâmico.
+33:40 - Ana Souza (Construtora Horizonte)
+  No hall de entrada, o piso vai ser o mesmo granito da calçada.
 
-1:09:12 - ⚠️ Camila / Erica [mixed voices]
-  A gente manda a planilha por e-mail.
+1:09:12 - ⚠️ Beatriz / Carla [mixed voices]
+  A gente envia o quadro de esquadrias por e-mail.
 """
 
 OUTPUT = {
-    "meeting_summary": "Reunião sobre paginação e planilhas.",
+    "meeting_summary": "Reunião sobre o piso do hall e as esquadrias.",
     "items": [
         {
             "item_type": "decision",
-            "title": "Paginação por ambiente",
-            "statement": "Paginação contínua em ambientes integrados; soleira do mesmo revestimento nos demais.",
-            "who": "Debora Rezende Gagliotti",
+            "title": "Piso do hall igual à calçada",
+            "statement": "Piso do hall de entrada no mesmo granito da calçada externa.",
+            "who": "Ana Souza",
             "timestamp": "00:33:40",
             "affected_disciplines": ["architecture", "client"],
             "confidence": 0.85,
-            "why": "Evita recortes no meio das portas",
-            "causation": "Problema de paginação no ático",
+            "why": "Dá continuidade visual entre a rua e o hall",
+            "causation": "Pedido do cliente na visita à obra",
             "consensus": {"client": {"status": "AGREE", "notes": None}},
-            "impacts": {"scope_impact": "Modelagem por ambiente", "risk_level": "low"},
-            "source_excerpt": "33:40 - Debora Rezende Gagliotti: Quando tem soleira…",
+            "impacts": {"scope_impact": "Ajuste na especificação de pisos", "risk_level": "low"},
+            "source_excerpt": "33:40 - Ana Souza: No hall de entrada…",
         },
         {
             "item_type": "action_item",
-            "title": "Enviar planilha",
-            "statement": "Enviar a planilha de especificações por e-mail.",
-            "who": "Camila / Erica",
+            "title": "Enviar quadro de esquadrias",
+            "statement": "Enviar o quadro de esquadrias por e-mail.",
+            "who": "Beatriz / Carla",
             "timestamp": "01:09:12",
             "affected_disciplines": ["client"],
             "confidence": 0.7,
-            "owner": "Camila / Erica",
+            "owner": "Beatriz / Carla",
             "due_date": "2026-09-11",
         },
         {"item_type": "rumor", "statement": "dropped by validation"},
@@ -96,9 +96,9 @@ class TestRunMeetingExtraction:
     def test_parses_items_and_summary(self):
         result = run_meeting_extraction("prompt", client=FakeClient(_message(json.dumps(OUTPUT))))
 
-        assert result.meeting_summary == "Reunião sobre paginação e planilhas."
+        assert result.meeting_summary == "Reunião sobre o piso do hall e as esquadrias."
         assert [i["item_type"] for i in result.items] == ["decision", "action_item"]  # invalid type dropped
-        assert result.items[0]["why"] == "Evita recortes no meio das portas"
+        assert result.items[0]["why"] == "Dá continuidade visual entre a rua e o hall"
         assert result.output_tokens == 9000
 
     def test_request_uses_settings_streaming_and_fallback(self):
@@ -143,18 +143,18 @@ class TestPrompt:
     def test_prompt_explains_timestamps_and_uncertain_speakers(self):
         prompt = extraction_v2.build_extraction_prompt(transcript_text=TRANSCRIPT)
         assert "`1:20:05` means 01:20:05" in prompt
-        assert "uncertain speaker" in prompt and '"who": "Camila / Erica"' in prompt
+        assert "uncertain speaker" in prompt and '"who": "Beatriz / Carla"' in prompt
 
 
 @pytest.fixture
 def approved_meeting(db_session: Session) -> Source:
-    project = Project(owner_organization_id=default_org_id(db_session), name="D/SEASON")
+    project = Project(owner_organization_id=default_org_id(db_session), name="Edifício Aurora")
     db_session.add(project)
     db_session.flush()
-    db_session.add(ProjectParticipant(project_id=project.id, name="Debora Rezende Gagliotti",
-                                      discipline="client", role="Construtora DIMAS"))
+    db_session.add(ProjectParticipant(project_id=project.id, name="Ana Souza",
+                                      discipline="client", role="Construtora Horizonte"))
     source = Source(
-        project_id=project.id, source_type="meeting", title="souBIM + DIMAS | D/SEASON - Quinzenal",
+        project_id=project.id, source_type="meeting", title="Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal",
         occurred_at=datetime(2026, 9, 4), meeting_type="Quinzenal", duration_minutes=98,
         raw_content=TRANSCRIPT, ingestion_status="approved", included=True,
     )
@@ -180,26 +180,26 @@ class TestPipeline:
         source = run_pipeline(approved_meeting, client)
 
         assert source.ingestion_status == "processed"
-        assert source.ai_summary == "Reunião sobre paginação e planilhas."
+        assert source.ai_summary == "Reunião sobre o piso do hall e as esquadrias."
         items = {i.item_type: i for i in db_session.query(ProjectItem).filter(ProjectItem.source_id == source.id)}
         decision, action = items["decision"], items["action_item"]
-        assert decision.why == "Evita recortes no meio das portas"
-        assert decision.causation == "Problema de paginação no ático"
+        assert decision.why == "Dá continuidade visual entre a rua e o hall"
+        assert decision.causation == "Pedido do cliente na visita à obra"
         assert decision.consensus == {"client": {"status": "AGREE", "notes": None}}
-        assert decision.impacts["scope_impact"] == "Modelagem por ambiente"
+        assert decision.impacts["scope_impact"] == "Ajuste na especificação de pisos"
         assert decision.timestamp == "00:33:40"
-        assert decision.title == "Paginação por ambiente"
-        assert decision.source_excerpt.startswith("33:40 - Debora")
-        assert action.owner == "Camila / Erica" and action.due_date == datetime(2026, 9, 11)
+        assert decision.title == "Piso do hall igual à calçada"
+        assert decision.source_excerpt.startswith("33:40 - Ana")
+        assert action.owner == "Beatriz / Carla" and action.due_date == datetime(2026, 9, 11)
 
     def test_prompt_carries_meeting_context_and_roles(self, approved_meeting, run_pipeline):
         client = FakeClient(_message(json.dumps(OUTPUT)))
         run_pipeline(approved_meeting, client)
 
         prompt = client.calls[0]["messages"][0]["content"]
-        assert "souBIM + DIMAS | D/SEASON - Quinzenal" in prompt
+        assert "Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal" in prompt
         assert "2026-09-04" in prompt and "98 minutes" in prompt and "Quinzenal" in prompt
-        assert "- Debora Rezende Gagliotti (client) — Construtora DIMAS" in prompt
+        assert "- Ana Souza (client) — Construtora Horizonte" in prompt
         assert "Untitled Meeting" not in prompt
 
     def test_invalid_output_marks_the_meeting_failed_with_a_clear_error(self, db_session: Session,

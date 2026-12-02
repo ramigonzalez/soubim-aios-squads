@@ -12,7 +12,7 @@ from tests.org_helpers import default_org_id
 
 @pytest.fixture
 def meeting_source(db_session: Session) -> Source:
-    project = Project(owner_organization_id=default_org_id(db_session), name="D/SEASON", description="Construtora: DIMAS")
+    project = Project(owner_organization_id=default_org_id(db_session), name="Edifício Aurora", description="Construtora: Horizonte")
     db_session.add(project)
     db_session.flush()
     source = Source(
@@ -22,7 +22,7 @@ def meeting_source(db_session: Session) -> Source:
         occurred_at=datetime(2026, 9, 4),
         ingestion_status="pending",
         included=False,
-        raw_content="0:01 - Debora\n  Oi",
+        raw_content="0:01 - Ana\n  Oi",
     )
     db_session.add(source)
     db_session.commit()
@@ -31,32 +31,32 @@ def meeting_source(db_session: Session) -> Source:
 
 DECISION = {
     "item_type": "decision",
-    "title": "Cortes gerais só na implantação",
-    "statement": "Separate general sections from detail sheets",
-    "source_excerpt": "10:55 - Debora: Os cortes gerais podiam ficar só na implantação.\n11:02 - Gabriela: Pode ser.",
-    "who": "Gabriela Cavalheiro",
+    "title": "Plantas de cobertura só no caderno final",
+    "statement": "Move roof plans to the final drawing set",
+    "source_excerpt": "10:55 - Ana: As plantas de cobertura podiam ir só no caderno final.\n11:02 - Gabriela: Pode ser.",
+    "who": "Gabriela Martins",
     "timestamp": "00:08:45",
     "affected_disciplines": ["architecture", "client"],
     "confidence": 0.9,
-    "why": "Site team cannot find details",
-    "causation": "Debora's review of F4 sheets",
+    "why": "Contractor asked for fewer sheets",
+    "causation": "Ana's review of the sheet index",
     "consensus": {"architecture": {"status": "AGREE", "notes": None}},
     "impacts": {"timeline_impact": "+1 week", "risk_level": "low"},
 }
 ACTION = {
     "item_type": "action_item",
-    "statement": "Send stair masonry detail",
-    "who": "Debora Rezende Gagliotti",
+    "statement": "Send updated door schedule",
+    "who": "Ana Souza",
     "timestamp": "00:05:10",
     "affected_disciplines": ["architecture"],
     "confidence": 0.8,
-    "owner": "Gabriela Cavalheiro",
+    "owner": "Gabriela Martins",
     "due_date": "2026-09-11",
 }
 TOPIC = {
     "item_type": "topic",
     "statement": "Torre A structure timing",
-    "who": "Gabriela Cavalheiro",
+    "who": "Gabriela Martins",
     "affected_disciplines": ["structural"],
     "confidence": 0.7,
     "discussion_points": "Waiting on structural base before facade",
@@ -73,8 +73,8 @@ class TestImportItems:
         assert item.source_id == meeting_source.id
         assert item.project_id == meeting_source.project_id
         assert item.source_type == "meeting"
-        assert item.why == "Site team cannot find details"
-        assert item.causation == "Debora's review of F4 sheets"
+        assert item.why == "Contractor asked for fewer sheets"
+        assert item.causation == "Ana's review of the sheet index"
         assert item.consensus == {"architecture": {"status": "AGREE", "notes": None}}
         assert item.impacts["timeline_impact"] == "+1 week"
         assert item.timestamp == "00:08:45"
@@ -87,7 +87,7 @@ class TestImportItems:
         db_session.commit()
 
         item = db_session.query(ProjectItem).one()
-        assert item.owner == "Gabriela Cavalheiro"
+        assert item.owner == "Gabriela Martins"
         assert item.due_date == datetime(2026, 9, 11)
         assert item.is_done is False
 
@@ -156,8 +156,8 @@ class TestImportItems:
         db_session.commit()
 
         decision = db_session.query(ProjectItem).filter(ProjectItem.item_type == "decision").one()
-        assert decision.title == "Cortes gerais só na implantação"
-        assert decision.source_excerpt.startswith("10:55 - Debora:")
+        assert decision.title == "Plantas de cobertura só no caderno final"
+        assert decision.source_excerpt.startswith("10:55 - Ana:")
         action = db_session.query(ProjectItem).filter(ProjectItem.item_type == "action_item").one()
         assert action.title is None
         assert action.source_excerpt is None

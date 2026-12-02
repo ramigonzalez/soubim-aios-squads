@@ -23,7 +23,7 @@ def recordings_dir(tmp_path, monkeypatch):
 
 @pytest.fixture
 def director(db_session: Session) -> User:
-    user = User(email="dir@soubim.com", password_hash="x", name="Gabriela", role="director")
+    user = User(email="dir@ateliernorte.com", password_hash="x", name="Gabriela", role="director")
     db_session.add(user)
     make_org_member(db_session, user, "admin")  # Story 12.2: access through the organization
     db_session.commit()
@@ -32,7 +32,7 @@ def director(db_session: Session) -> User:
 
 @pytest.fixture
 def architect(db_session: Session) -> User:
-    user = User(email="arch@soubim.com", password_hash="x", name="Outsider", role="architect")
+    user = User(email="arch@ateliernorte.com", password_hash="x", name="Outsider", role="architect")
     db_session.add(user)
     make_org_member(db_session, user, "member")  # same organization, not assigned to the project
     db_session.commit()
@@ -41,13 +41,13 @@ def architect(db_session: Session) -> User:
 
 @pytest.fixture
 def meeting(db_session: Session) -> Source:
-    project = Project(owner_organization_id=default_org_id(db_session), name="D/SEASON")
+    project = Project(owner_organization_id=default_org_id(db_session), name="Edifício Aurora")
     db_session.add(project)
     db_session.flush()
     source = Source(
         project_id=project.id, source_type="meeting", title="Quinzenal",
         occurred_at=datetime(2026, 9, 4), ingestion_status="processed", included=True,
-        raw_content="0:01 - Debora\n  Oi", ai_summary="Resumo",
+        raw_content="0:01 - Ana\n  Oi", ai_summary="Resumo",
     )
     db_session.add(source)
     db_session.commit()
@@ -87,7 +87,7 @@ class TestGetMeeting:
     def test_returns_transcript_summary_and_no_recording(self, db_session, director, meeting):
         data = run(meetings.get_meeting(meeting.id, db=db_session, user=director))
         assert data["title"] == "Quinzenal"
-        assert data["transcript"].startswith("0:01 - Debora")
+        assert data["transcript"].startswith("0:01 - Ana")
         assert data["summary"] == "Resumo"
         assert data["recording"] is None
 

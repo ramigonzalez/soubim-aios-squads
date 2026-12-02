@@ -38,7 +38,7 @@ REC = "123456"
 MEETING = {
     "recording_id": 123456,
     "title": "Reunião de coordenação",
-    "meeting_title": "Coordenação D/SEASON",
+    "meeting_title": "Coordenação Edifício Aurora",
     "recording_start_time": "2026-10-01T13:00:00Z",
     "recording_end_time": "2026-10-01T14:38:00Z",
     "calendar_invitees": [
@@ -49,9 +49,9 @@ MEETING = {
     "share_url": "https://fathom.video/share/abc",
     "transcript": [
         {"speaker": {"display_name": "Ana Souza"}, "text": "Bom dia a todos.", "timestamp": "00:00:05"},
-        {"speaker": {"display_name": "Rami"}, "text": "Vamos  falar\nda soleira.", "timestamp": "00:33:40"},
+        {"speaker": {"display_name": "Rami"}, "text": "Vamos  falar\ndo hall.", "timestamp": "00:33:40"},
         {"speaker": {"display_name": "Ana Souza"}, "text": "   ", "timestamp": "00:40:00"},
-        {"speaker": {"display_name": "Débora"}, "text": "Fechado.", "timestamp": "01:02:03"},
+        {"speaker": {"display_name": "Ana"}, "text": "Fechado.", "timestamp": "01:02:03"},
     ],
 }
 OTHER_MEETING = {**MEETING, "recording_id": 999, "title": "Entrevista", "transcript": []}
@@ -64,12 +64,12 @@ def page(items, next_cursor=None):
 
 @pytest.fixture
 def org(db_session: Session):
-    return make_org(db_session, "souBIM", "soubim-test")
+    return make_org(db_session, "Atelier Norte", "atelier-norte-test")
 
 
 @pytest.fixture
 def user(db_session: Session, org) -> User:
-    u = User(email="rami@soubim.com", password_hash="x", name="Rami", role="director")
+    u = User(email="rami@ateliernorte.com", password_hash="x", name="Rami", role="director")
     db_session.add(u)
     make_org_member(db_session, u, "admin", org)
     db_session.commit()
@@ -78,7 +78,7 @@ def user(db_session: Session, org) -> User:
 
 @pytest.fixture
 def project(db_session: Session, org) -> Project:
-    p = Project(owner_organization_id=org.id, name="D/SEASON")
+    p = Project(owner_organization_id=org.id, name="Edifício Aurora")
     db_session.add(p)
     db_session.commit()
     return p
@@ -160,8 +160,8 @@ class TestFormatting:
             "0:05 - Ana Souza\n"
             "  Bom dia a todos.\n"
             "33:40 - Rami\n"
-            "  Vamos falar da soleira.\n"
-            "1:02:03 - Débora\n"
+            "  Vamos falar do hall.\n"
+            "1:02:03 - Ana\n"
             "  Fechado."
         )
 
@@ -212,7 +212,7 @@ class TestBrowse:
         assert sent.headers["authorization"] == "Bearer acc-1"
 
     def test_marks_imports_only_of_projects_the_user_can_see(self, db_session, user, project, conn, fake):
-        other_org = make_org(db_session, "DIMAS")
+        other_org = make_org(db_session, "Construtora Horizonte")
         hidden = Project(owner_organization_id=other_org.id, name="Hidden")
         db_session.add(hidden)
         db_session.flush()
@@ -225,7 +225,7 @@ class TestBrowse:
 
         items = {m["recording_id"]: m for m in routes.fathom_meetings(cursor=None, db=db_session, user=user)["items"]}
 
-        assert [i["project_name"] for i in items[REC]["imports"]] == ["D/SEASON"]
+        assert [i["project_name"] for i in items[REC]["imports"]] == ["Edifício Aurora"]
         assert items["999"]["imports"] == []
 
     def test_not_connected_and_needs_reconnect_answer_409(self, db_session, user, fake):
@@ -247,7 +247,7 @@ class TestBrowse:
         assert exc.value.status_code == 502
 
     def test_import_projects_are_those_with_write_access(self, db_session, org, user, project):
-        member = User(email="m@soubim.com", password_hash="x", name="Member", role="architect")
+        member = User(email="m@ateliernorte.com", password_hash="x", name="Member", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)
         other = Project(owner_organization_id=org.id, name="Not assigned")
@@ -257,8 +257,8 @@ class TestBrowse:
         assign_to_project(db_session, member, project)
         db_session.commit()
 
-        assert [p["name"] for p in routes.fathom_import_projects(db=db_session, user=user)] == ["D/SEASON", "Not assigned"]
-        assert [p["name"] for p in routes.fathom_import_projects(db=db_session, user=member)] == ["D/SEASON"]
+        assert [p["name"] for p in routes.fathom_import_projects(db=db_session, user=user)] == ["Edifício Aurora", "Not assigned"]
+        assert [p["name"] for p in routes.fathom_import_projects(db=db_session, user=member)] == ["Edifício Aurora"]
 
 
 # --------------------------------------------------------------------------- start import
@@ -293,10 +293,10 @@ class TestStartImport:
         assert db_session.query(FathomImport).count() == 2
 
     def test_needs_write_access_on_the_project(self, db_session, org, user, project, fake, fake_s3):
-        outsider = User(email="out@dimas.com", password_hash="x", name="Out", role="client")
+        outsider = User(email="out@horizonte.com", password_hash="x", name="Out", role="client")
         db_session.add(outsider)
-        make_org_member(db_session, outsider, "admin", make_org(db_session, "DIMAS"))
-        member = User(email="m@soubim.com", password_hash="x", name="Member", role="architect")
+        make_org_member(db_session, outsider, "admin", make_org(db_session, "Construtora Horizonte"))
+        member = User(email="m@ateliernorte.com", password_hash="x", name="Member", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)  # not assigned to the project
         db_session.commit()
@@ -433,11 +433,11 @@ class TestImportJob:
         api(fake, "POST", f"/recordings/{REC}/download", httpx.Response(422, json={"error": "no_media"}))
         body = start(db_session, user, project)
 
-        admin2 = User(email="a2@soubim.com", password_hash="x", name="Admin 2", role="director")
-        outsider = User(email="out@dimas.com", password_hash="x", name="Out", role="client")
+        admin2 = User(email="a2@ateliernorte.com", password_hash="x", name="Admin 2", role="director")
+        outsider = User(email="out@horizonte.com", password_hash="x", name="Out", role="client")
         db_session.add_all([admin2, outsider])
         make_org_member(db_session, admin2, "admin", org)
-        make_org_member(db_session, outsider, "admin", make_org(db_session, "DIMAS"))
+        make_org_member(db_session, outsider, "admin", make_org(db_session, "Construtora Horizonte"))
         db_session.commit()
 
         with pytest.raises(HTTPException) as exc:  # not failed yet
@@ -598,7 +598,7 @@ class TestConcurrentRefresh:
         for the first's row lock, sees the new token and does not refresh again."""
         Session_ = sessionmaker(bind=pg_engine)
         setup = Session_()
-        u = User(email="race@soubim.com", password_hash="x", name="Race", role="director")
+        u = User(email="race@ateliernorte.com", password_hash="x", name="Race", role="director")
         setup.add(u)
         setup.commit()
         make_connection(setup, u, expires_in=timedelta(seconds=-1))
@@ -652,17 +652,17 @@ class TestConcurrentRefresh:
 
 @pytest.fixture
 def partner(db_session: Session, project):
-    """DIMAS: the project is shared with it as contributor; an admin with a Fathom connection."""
+    """Construtora Horizonte: the project is shared with it as contributor; an admin with a Fathom connection."""
     from app.database.models import ProjectOrganization
 
-    dimas = make_org(db_session, "DIMAS", "dimas-test")
-    admin = User(email="admin@dimas.com", password_hash="x", name="DIMAS admin", role="client")
+    horizonte = make_org(db_session, "Construtora Horizonte", "horizonte-test")
+    admin = User(email="admin@horizonte.com", password_hash="x", name="Construtora Horizonte admin", role="client")
     db_session.add(admin)
-    make_org_member(db_session, admin, "admin", dimas)
-    db_session.add(ProjectOrganization(project_id=project.id, organization_id=dimas.id, access="contributor"))
+    make_org_member(db_session, admin, "admin", horizonte)
+    db_session.add(ProjectOrganization(project_id=project.id, organization_id=horizonte.id, access="contributor"))
     db_session.commit()
     make_connection(db_session, admin)
-    return SimpleNamespace(org=dimas, admin=admin)
+    return SimpleNamespace(org=horizonte, admin=admin)
 
 
 def start_as(db: Session, user, project, visibility):
@@ -696,7 +696,7 @@ class TestImportVisibility:
         assert (source.owner_organization_id, source.visibility) == (org.id, "shared")
 
     def test_only_admins_can_import_as_shared(self, db_session, org, user, project, fake, fake_s3):
-        member = User(email="m2@soubim.com", password_hash="x", name="Member", role="architect")
+        member = User(email="m2@ateliernorte.com", password_hash="x", name="Member", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)
         assign_to_project(db_session, member, project)
@@ -704,7 +704,7 @@ class TestImportVisibility:
         make_connection(db_session, member)
 
         assert routes.fathom_import_projects(db=db_session, user=member) == [
-            {"id": str(project.id), "name": "D/SEASON", "can_share": False}]
+            {"id": str(project.id), "name": "Edifício Aurora", "can_share": False}]
         assert routes.fathom_import_projects(db=db_session, user=user)[0]["can_share"] is True
         with pytest.raises(HTTPException) as exc:
             start_as(db_session, member, project, "shared")
@@ -722,7 +722,7 @@ class TestImportVisibility:
         happy_fathom(fake)
         body = start(db_session, partner.admin, project)  # same recording, in both Fathom accounts
 
-        # in flight: souBIM (project owner) neither sees the import nor its id/status
+        # in flight: Atelier Norte (project owner) neither sees the import nor its id/status
         assert marks(db_session, user) == []
         assert [m["id"] for m in marks(db_session, partner.admin)] == [body["id"]]
         with pytest.raises(HTTPException) as exc:
@@ -736,12 +736,12 @@ class TestImportVisibility:
         run_job(db_session, factory)
         source = db_session.query(Source).one()
         assert (source.owner_organization_id, source.visibility) == (partner.org.id, "internal")
-        assert marks(db_session, user) == []  # imported: still DIMAS-internal
+        assert marks(db_session, user) == []  # imported: still Construtora Horizonte-internal
         with pytest.raises(HTTPException) as exc:
             start(db_session, user, project)
         assert exc.value.detail["import"] is None
 
-        # DIMAS shares the meeting → souBIM sees the import (and the meeting)
+        # Construtora Horizonte shares the meeting → Atelier Norte sees the import (and the meeting)
         source.visibility = "shared"
         db_session.commit()
         assert [(m["source_id"], m["visibility"]) for m in marks(db_session, user)] == [(body["id"], "shared")]
