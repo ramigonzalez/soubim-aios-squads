@@ -23,7 +23,7 @@ const api = apiModule.default as unknown as Record<'get' | 'post' | 'put' | 'pat
 const httpError = (status: number, detail?: unknown) => Object.assign(new Error(String(status)), { response: { status, data: { detail } } })
 
 const ORGS = [
-  { organization_id: 'o-soubim', name: 'souBIM', slug: 'soubim', access: 'owner', invited_by: null, created_at: null },
+  { organization_id: 'o-atelier', name: 'Atelier Norte', slug: 'atelier-norte', access: 'owner', invited_by: null, created_at: null },
   { organization_id: 'o-horizonte', name: 'Construtora Horizonte', slug: 'horizonte', access: 'viewer', invited_by: 'u1', created_at: null },
 ]
 const ROBOT = 'promem-drive@decisionlog.iam.gserviceaccount.com'
@@ -92,7 +92,7 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
       wrap(<ProjectSharing projectId="p1" />)
       expect(await screen.findByText('Não foi possível carregar as organizações com acesso.')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-      expect(await screen.findByText('souBIM')).toBeInTheDocument()
+      expect(await screen.findByText('Atelier Norte')).toBeInTheDocument()
     })
   })
 
@@ -177,7 +177,7 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
   describe('Pasta do Google Drive', () => {
     it('linha de integração "Não conectada", escolhe uma pasta e mostra "Conectada"', async () => {
       api.get.mockImplementation((url: string) =>
-        Promise.resolve({ data: url.endsWith('/options') ? [{ id: 'f1', name: 'Edifício Aurora', shared_by: 'gabriela@soubim.com', shared_at: null, url: null }] : DRIVE }),
+        Promise.resolve({ data: url.endsWith('/options') ? [{ id: 'f1', name: 'Edifício Aurora', shared_by: 'gabriela@ateliernorte.com', shared_at: null, url: null }] : DRIVE }),
       )
       api.put.mockResolvedValue({ data: { ...DRIVE, folder_id: 'f1', folder_name: 'Edifício Aurora' } })
       const user = userEvent.setup()
@@ -188,7 +188,7 @@ describe('Phase 4c · seções do projeto, versões e adicionar reunião', () =>
       const picker = screen.getByRole('combobox', { name: 'Pasta' })
       await waitFor(() => expect(picker).toBeEnabled())
       await user.click(picker)
-      await user.click(await screen.findByRole('option', { name: 'Edifício Aurora — compartilhada por gabriela@soubim.com' }))
+      await user.click(await screen.findByRole('option', { name: 'Edifício Aurora — compartilhada por gabriela@ateliernorte.com' }))
       await user.click(screen.getByRole('button', { name: 'Usar esta pasta' }))
       await waitFor(() => expect(api.put).toHaveBeenCalledWith('/projects/p1/drive-folder', { folder_id: 'f1' }))
       expect(await screen.findByText('Pasta atual: Edifício Aurora')).toBeInTheDocument()

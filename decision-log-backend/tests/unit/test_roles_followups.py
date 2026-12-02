@@ -1,6 +1,6 @@
 """Story 12.7: ``reviewer`` organization role, project assignment API, per-project capabilities.
 
-Builds on the 12.2 / 12.3 isolation world: souBIM owns project A (pending / processed / failed meetings,
+Builds on the 12.2 / 12.3 isolation world: Atelier Norte owns project A (pending / processed / failed meetings,
 a milestone item), Construtora Horizonte owns project B; ``shared`` adds a Construtora Horizonte member and a third organization.
 Route functions are called directly.
 """
@@ -65,10 +65,10 @@ def _unassign(db, user, org_id, user_id, project_id):
 
 @pytest.fixture
 def rv(db_session, shared):  # noqa: F811
-    """+ an assigned souBIM reviewer, an unassigned souBIM reviewer and a Construtora Horizonte reviewer."""
+    """+ an assigned Atelier Norte reviewer, an unassigned Atelier Norte reviewer and a Construtora Horizonte reviewer."""
     w = shared.world
-    shared.reviewer = _user(db_session, "reviewer@soubim.com")
-    shared.idle_reviewer = _user(db_session, "idle.reviewer@soubim.com")
+    shared.reviewer = _user(db_session, "reviewer@ateliernorte.com")
+    shared.idle_reviewer = _user(db_session, "idle.reviewer@ateliernorte.com")
     shared.b_reviewer = _user(db_session, "reviewer@horizonte.com")
     make_org_member(db_session, shared.reviewer, "reviewer", org=w.a.org)
     make_org_member(db_session, shared.idle_reviewer, "reviewer", org=w.a.org)
@@ -209,7 +209,7 @@ class TestProjectAssignments:
     def test_assigned_member_gains_access_and_unassigned_loses_it(self, db_session, rv):
         w = rv.world
         a, org_id = w.a, w.a.org.id
-        newbie = _user(db_session, "newbie@soubim.com")
+        newbie = _user(db_session, "newbie@ateliernorte.com")
         make_org_member(db_session, newbie, "member", org=a.org)
         db_session.commit()
         assert access.project_access_level(db_session, newbie, a.project) == access.NONE
@@ -229,7 +229,7 @@ class TestProjectAssignments:
     def test_cross_organization_assignment_is_denied(self, db_session, rv):
         w = rv.world
         a, b = w.a, w.b
-        # souBIM admin: Construtora Horizonte user on souBIM's project, souBIM member on Construtora Horizonte's project
+        # Atelier Norte admin: Construtora Horizonte user on Atelier Norte's project, Atelier Norte member on Construtora Horizonte's project
         assert status_of(_assign(db_session, w.a_admin, a.org.id, rv.b_member.id, a.project.id)) == 404
         assert status_of(_assign(db_session, w.a_admin, a.org.id, w.a_member.id, b.project.id)) == 404
         # through an organization the caller does not belong to / does not administer
@@ -248,7 +248,7 @@ class TestProjectAssignments:
         listed = _assignments(db_session, w.b_admin, b.org.id)
         assert {(p["id"], p["owned"]) for p in listed["projects"]} == {(str(a.project.id), False),
                                                                        (str(b.project.id), True)}
-        assert listed["assignments"] == []  # souBIM's assignments on project A are not shown to Construtora Horizonte
+        assert listed["assignments"] == []  # Atelier Norte's assignments on project A are not shown to Construtora Horizonte
 
         run(_assign(db_session, w.b_admin, b.org.id, rv.b_member.id, a.project.id))
         assert access.project_access_level(db_session, rv.b_member, a.project) == access.READ
@@ -256,9 +256,9 @@ class TestProjectAssignments:
         assert status_of(_assign(db_session, w.b_admin, b.org.id, rv.idle_reviewer.id, a.project.id)) == 404
         assert status_of(_unassign(db_session, w.b_admin, b.org.id, w.a_member.id, a.project.id)) == 404
         assert access.project_access_level(db_session, w.a_member, a.project) == access.WRITE
-        # souBIM's list shows only souBIM users' assignments
-        soubim_users = {x["user_id"] for x in _assignments(db_session, w.a_admin, a.org.id)["assignments"]}
-        assert str(rv.b_member.id) not in soubim_users and str(w.a_member.id) in soubim_users
+        # Atelier Norte's list shows only Atelier Norte users' assignments
+        atelier_users = {x["user_id"] for x in _assignments(db_session, w.a_admin, a.org.id)["assignments"]}
+        assert str(rv.b_member.id) not in atelier_users and str(w.a_member.id) in atelier_users
 
     def test_removing_a_member_clears_shared_project_assignments(self, db_session, rv):
         w = rv.world
@@ -267,7 +267,7 @@ class TestProjectAssignments:
         run(_assign(db_session, w.b_admin, b.org.id, rv.b_member.id, a.project.id))
         remove_member(db_session, w.b_admin, b.org.id, rv.b_member.id)
         assert db_session.query(ProjectMember).filter_by(user_id=rv.b_member.id).count() == 0
-        # souBIM's own assignments are untouched
+        # Atelier Norte's own assignments are untouched
         assert db_session.query(ProjectMember).filter_by(user_id=w.a_member.id).count() == 1
 
     def test_unknown_or_archived_project(self, db_session, rv):
@@ -289,7 +289,7 @@ class TestAssignmentSecurityReview:
 
     @pytest.fixture
     def dual(self, db_session, rv):
-        """``dual`` belongs to souBIM (owner of project A) and Construtora Horizonte; project A shared with Construtora Horizonte as viewer."""
+        """``dual`` belongs to Atelier Norte (owner of project A) and Construtora Horizonte; project A shared with Construtora Horizonte as viewer."""
         w = rv.world
         rv.dual = _user(db_session, "dual@both.com")
         make_org_member(db_session, rv.dual, "reviewer", org=w.a.org)
@@ -306,7 +306,7 @@ class TestAssignmentSecurityReview:
 
     def test_shared_admin_cannot_assign_themselves_into_owner_access(self, db_session, dual):
         w = dual.world
-        make_org_member(db_session, w.b_admin, "reviewer", org=w.a.org)  # Construtora Horizonte owner, souBIM reviewer
+        make_org_member(db_session, w.b_admin, "reviewer", org=w.a.org)  # Construtora Horizonte owner, Atelier Norte reviewer
         db_session.commit()
         assert status_of(_assign(db_session, w.b_admin, w.b.org.id, w.b_admin.id, w.a.project.id)) == 409
         assert access.can_review_items(db_session, w.b_admin, w.a.project) is False
@@ -316,7 +316,7 @@ class TestAssignmentSecurityReview:
         run(_assign(db_session, w.a_admin, w.a.org.id, dual.dual.id, w.a.project.id))  # owner side
         assert access.project_access_level(db_session, dual.dual, w.a.project) == access.REVIEW
         assert status_of(_unassign(db_session, w.b_admin, w.b.org.id, dual.dual.id, w.a.project.id)) == 409
-        remove_member(db_session, w.b_admin, w.b.org.id, dual.dual.id)  # leaving Construtora Horizonte keeps souBIM's grant
+        remove_member(db_session, w.b_admin, w.b.org.id, dual.dual.id)  # leaving Construtora Horizonte keeps Atelier Norte's grant
         assert access.project_access_level(db_session, dual.dual, w.a.project) == access.REVIEW
 
     def test_owner_admin_still_manages_the_user(self, db_session, dual):
@@ -336,7 +336,7 @@ class TestAssignmentSecurityReview:
         w = dual.world
         run(_assign(db_session, w.b_admin, w.b.org.id, dual.b_member.id, w.a.project.id))
         as_b = run(projects.get_project_detail(w.a.project.id, req(w.b_admin), db=db_session))
-        assert {m["user_id"] for m in as_b["members"]} == {str(dual.b_member.id)}  # no souBIM names / emails
+        assert {m["user_id"] for m in as_b["members"]} == {str(dual.b_member.id)}  # no Atelier Norte names / emails
         as_a = run(projects.get_project_detail(w.a.project.id, req(w.a_admin), db=db_session))
         assert str(dual.b_member.id) not in {m["user_id"] for m in as_a["members"]}
         assert str(w.a_member.id) in {m["user_id"] for m in as_a["members"]}

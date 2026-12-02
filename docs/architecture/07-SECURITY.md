@@ -92,7 +92,7 @@ def decode_access_token(token: str) -> dict:
 ```json
 {
   "sub": "user_uuid",
-  "email": "gabriela@soubim.com",
+  "email": "gabriela@ateliernorte.com",
   "role": "director",
   "exp": 1707225600
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { formatSeconds, meetingLink, parseTranscript, timestampToSeconds, turnIndexAt } from '../../lib/transcript'
 
-const RAW = `souBIM + Construtora Horizonte | Edifício Aurora - Quinzenal - September 04
+const RAW = `Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal - September 04
 Re-transcribed locally.
 
 ---

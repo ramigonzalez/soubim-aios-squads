@@ -96,7 +96,7 @@ def seed_database():
         db.flush()
         print("  ✓ Created user: carlos@mep.com")
 
-        # Story 12.2: projects must have an owning organization — create souBIM first
+        # Story 12.2: projects must have an owning organization — create the default organization first
         org = ensure_default_organization(db)
 
         # Create test project

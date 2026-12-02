@@ -6,7 +6,7 @@
 **Status:** E12 + E13 implemented and merged (2026-10-06); open decisions and live tests in each story's `Assumptions & gaps` — E14 not started
 **Product Owner:** Rami (with Youval)
 **For:** DecisionLog V3 — multi-company access and recording ingestion
-**Source:** Pilot with the first real meeting (souBIM + Construtora Horizonte, Edifício Aurora, 2026-09-04) and the spikes listed in [Proven by spikes](#proven-by-spikes)
+**Source:** Pilot with the first real meeting (Atelier Norte + Construtora Horizonte, Edifício Aurora, 2026-09-04) and the spikes listed in [Proven by spikes](#proven-by-spikes)
 
 ---
 
@@ -56,18 +56,18 @@ Interface labels in Brazilian Portuguese (i18next, pt-BR default, en fallback) f
 
 ### Epic Description
 
-Today DecisionLog has no organization concept: one global `director` role, projects with members, and every director sees everything. V3 makes **each company an organization** (souBIM, Construtora Horizonte, and future AEC firms). An organization owns its projects and meetings; a **project can be shared with other organizations**; each organization keeps **internal meetings** that only its members see, and can mark meetings **shared** on a shared project. Construtora Horizonte (Construtora) may become a direct customer, so the model treats every company the same — souBIM is not special-cased.
+Today DecisionLog has no organization concept: one global `director` role, projects with members, and every director sees everything. V3 makes **each company an organization** (Atelier Norte, Construtora Horizonte, and future AEC firms). An organization owns its projects and meetings; a **project can be shared with other organizations**; each organization keeps **internal meetings** that only its members see, and can mark meetings **shared** on a shared project. Construtora Horizonte may become a direct customer, so the model treats every company the same — Atelier Norte is not special-cased.
 
 ### Business Value
 
-- Clients can log in and see the decisions of the projects they share with souBIM — no more exporting
-- Internal meetings stay internal (souBIM internal reviews, Construtora Horizonte internal meetings)
+- Clients can log in and see the decisions of the projects they share with Atelier Norte — no more exporting
+- Internal meetings stay internal (Atelier Norte internal reviews, Construtora Horizonte internal meetings)
 - Ready for the next customer (e.g. Construtora Horizonte with its own projects and partners)
 - Roles per organization replace the single global `director` role (also answers "who can approve/edit items")
 
 ### Success Criteria
 
-- [ ] Every user belongs to at least one organization with a role; existing data migrated to souBIM
+- [ ] Every user belongs to at least one organization with a role; existing data migrated to Atelier Norte
 - [ ] No API returns another organization's projects, meetings, items or recordings (isolation tests)
 - [ ] A project can be shared with another organization at owner / contributor / viewer level
 - [ ] A meeting is internal by default; shared meetings are visible to all organizations on the project
@@ -123,7 +123,7 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 ### Business Value
 
 - No more hand-run scripts per meeting (today: ~6 manual steps, see `data/tools/*/README.md`)
-- Each client imports their own Fathom meetings — access never goes through souBIM's account
+- Each client imports their own Fathom meetings — access never goes through Atelier Norte's account
 - Recordings stay private and cheap (~$1/month per 100 meetings on R2), playable with seeking
 - Any meeting source works (manual .mp4 / .txt), not only Fathom
 - Extraction results are versioned and can be rolled back
@@ -256,7 +256,7 @@ Fathom attributes speech by microphone, so several people sharing one room micro
 ## DELIVERY TIMELINE
 
 **Phase A — Organizations (E12: 12.1–12.5)**
-**Gate:** isolation tests pass (no cross-organization data in any endpoint); souBIM data migrated; a Construtora Horizonte test user sees only Edifício Aurora shared meetings.
+**Gate:** isolation tests pass (no cross-organization data in any endpoint); Atelier Norte data migrated; a Construtora Horizonte test user sees only Edifício Aurora shared meetings.
 
 **Phase B — Recording ingestion (7.11, E13: 13.1–13.8)**
 **Gate:** a client connects their own Fathom, imports a recording into a shared project, it is extracted by the worker, approved in Ingestão and played in the meeting viewer — on the Railway deployment.

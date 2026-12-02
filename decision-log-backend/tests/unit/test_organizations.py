@@ -17,6 +17,7 @@ from app.api.routes.organizations import my_organizations
 from app.api.routes.projects import ProjectCreate, create_project
 from app.database.models import Organization, OrganizationMember, Project, User
 from app.services.organizations import (
+    DEFAULT_ORGANIZATION_NAME,
     DEFAULT_ORGANIZATION_SLUG,
     ensure_default_organization,
     get_memberships,
@@ -42,9 +43,9 @@ def _user(db: Session, email: str, role: str, deleted: bool = False) -> User:
 def people(db_session: Session):
     # 12.1 backfill rules apply to projects created before 008_story_12_2 (owner was nullable)
     allow_projects_without_owner(db_session)
-    director = _user(db_session, "dir@soubim.com", "director")
-    architect = _user(db_session, "arch@soubim.com", "architect")
-    gone = _user(db_session, "gone@soubim.com", "architect", deleted=True)
+    director = _user(db_session, "dir@ateliernorte.com", "director")
+    architect = _user(db_session, "arch@ateliernorte.com", "architect")
+    gone = _user(db_session, "gone@ateliernorte.com", "architect", deleted=True)
     project = Project(name="Edifício Aurora")
     db_session.add(project)
     db_session.commit()
@@ -63,7 +64,7 @@ class TestEnsureDefaultOrganization:
         org = ensure_default_organization(db_session)
         db_session.commit()
 
-        assert org.slug == DEFAULT_ORGANIZATION_SLUG and org.name == "souBIM"
+        assert org.slug == DEFAULT_ORGANIZATION_SLUG and org.name == DEFAULT_ORGANIZATION_NAME
         roles = {m.user_id: m.role for m in db_session.query(OrganizationMember).all()}
         assert roles == {people.director.id: "admin", people.architect.id: "member"}  # deleted user skipped
         db_session.refresh(people.project)
@@ -103,15 +104,15 @@ class TestMemberships:
         db_session.rollback()
 
     def test_user_can_belong_to_several_organizations(self, db_session: Session, people):
-        soubim = ensure_default_organization(db_session)
+        default = ensure_default_organization(db_session)
         horizonte = Organization(name="Construtora Horizonte", slug="horizonte")
         db_session.add(horizonte)
         db_session.flush()
         db_session.add(OrganizationMember(user_id=people.director.id, organization_id=horizonte.id, role="member"))
         db_session.commit()
 
-        assert {m.organization.slug for m in get_memberships(db_session, people.director)} == {"soubim", "horizonte"}
-        assert primary_organization(db_session, people.director).id == soubim.id
+        assert {m.organization.slug for m in get_memberships(db_session, people.director)} == {DEFAULT_ORGANIZATION_SLUG, "horizonte"}
+        assert primary_organization(db_session, people.director).id == default.id
 
 
 class TestMyOrganizationsEndpoint:
@@ -120,7 +121,7 @@ class TestMyOrganizationsEndpoint:
         db_session.commit()
 
         data = asyncio.run(my_organizations(db=db_session, user=people.director))
-        assert data == [{"id": str(org.id), "name": "souBIM", "slug": "soubim", "role": "admin", "status": "active"}]
+        assert data == [{"id": str(org.id), "name": DEFAULT_ORGANIZATION_NAME, "slug": DEFAULT_ORGANIZATION_SLUG, "role": "admin", "status": "active"}]
 
     def test_user_without_organization_gets_empty_list(self, db_session: Session, people):
         assert asyncio.run(my_organizations(db=db_session, user=people.director)) == []
@@ -154,9 +155,9 @@ class TestMigrationBackfill:
 
     def test_backfill_matches_the_service_rules(self, pg_session: Session, monkeypatch):
         allow_projects_without_owner(pg_session)  # pre-008 schema
-        director = _user(pg_session, "dir@soubim.com", "director")
-        architect = _user(pg_session, "arch@soubim.com", "architect")
-        _user(pg_session, "gone@soubim.com", "client", deleted=True)
+        director = _user(pg_session, "dir@ateliernorte.com", "director")
+        architect = _user(pg_session, "arch@ateliernorte.com", "architect")
+        _user(pg_session, "gone@ateliernorte.com", "client", deleted=True)
         pg_session.add(Project(name="Edifício Aurora"))
         pg_session.commit()
 
@@ -166,7 +167,7 @@ class TestMigrationBackfill:
             migration._backfill(conn)  # idempotent
 
         orgs = pg_session.execute(text("SELECT id, name, slug FROM organizations")).all()
-        assert [(o.name, o.slug) for o in orgs] == [("souBIM", "soubim")]
+        assert [(o.name, o.slug) for o in orgs] == [(migration.DEFAULT_ORG_NAME, migration.DEFAULT_ORG_SLUG)]
         roles = dict(pg_session.execute(text("SELECT user_id, role FROM organization_members")).all())
         assert roles == {director.id: "admin", architect.id: "member"}
         owners = pg_session.execute(text("SELECT DISTINCT owner_organization_id FROM projects")).scalars().all()

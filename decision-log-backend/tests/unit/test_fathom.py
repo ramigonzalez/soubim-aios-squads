@@ -83,8 +83,8 @@ def fake(monkeypatch, configured):
 
 @pytest.fixture
 def user(db_session: Session) -> User:
-    org = Organization(name="souBIM", slug="soubim")
-    u = User(email="rami@soubim.com", password_hash="x", name="Rami", role="director")
+    org = Organization(name="Atelier Norte", slug="atelier-norte")
+    u = User(email="rami@ateliernorte.com", password_hash="x", name="Rami", role="director")
     db_session.add_all([org, u])
     db_session.flush()
     db_session.add(OrganizationMember(user_id=u.id, organization_id=org.id, role="admin"))

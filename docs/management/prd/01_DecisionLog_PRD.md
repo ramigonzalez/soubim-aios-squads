@@ -4,7 +4,7 @@
 **Date Created:** 2026-02-07
 **Status:** Ready for Development
 **Product Owner:** Morgan (PM)
-**For:** souBIM Architecture Company
+**For:** Atelier Norte Architecture Company
 
 ---
 
@@ -37,7 +37,7 @@ This enables:
 
 ### Core Problem (from Brief)
 
-souBIM loses institutional knowledge during leadership transitions. Daily decisions (material changes, structural revisions, budget impacts, timeline shifts) happen in meetings but are never documented systematically. When Gabriela is absent, no one knows the project's decision evolution.
+Atelier Norte loses institutional knowledge during leadership transitions. Daily decisions (material changes, structural revisions, budget impacts, timeline shifts) happen in meetings but are never documented systematically. When Gabriela is absent, no one knows the project's decision evolution.
 
 ### MVP Success Definition
 
@@ -61,7 +61,7 @@ souBIM loses institutional knowledge during leadership transitions. Daily decisi
 
 **Demographics & Role:**
 - Title: Architecture Director
-- Oversees: All souBIM projects (Type A contractor + Type B lead)
+- Oversees: All Atelier Norte projects (Type A contractor + Type B lead)
 - Frequency: 3-5x/week (async review, not daily attendance)
 - Background: 15+ years architecture, growing business, transitioning to sales
 
@@ -124,7 +124,7 @@ souBIM loses institutional knowledge during leadership transitions. Daily decisi
 **What She'll Use:**
 - ✅ Executive digest per project (weekly or on-demand)
 - ✅ Full decision timeline with drill-down to transcript
-- ✅ All souBIM projects (Type A & B) in one view
+- ✅ All Atelier Norte projects (Type A & B) in one view
 - ✅ Filters by date, decision type, impact level
 - ✅ Flagged decisions (high impact, low consensus)
 - ✅ PDF export (decision log for client handoff)
@@ -245,7 +245,7 @@ souBIM loses institutional knowledge during leadership transitions. Daily decisi
 ### Feature 1: Decision Capture via Tactiq Webhooks
 
 **User Story:**
-> As a souBIM architect, I want project decisions documented automatically from Google Meet calls so that I don't have to manually log them and risk losing context.
+> As a Atelier Norte architect, I want project decisions documented automatically from Google Meet calls so that I don't have to manually log them and risk losing context.
 
 **Purpose:**
 Enable zero-friction capture of meeting transcripts via Tactiq webhooks. Decisions are extracted from complete transcript context, not real-time stream.
@@ -1773,9 +1773,9 @@ Footer: Generated timestamp, "View Full Timeline" button
 **Digest:** Executive summary of major decisions during a time period (e.g., "While you were away").
 
 **Meeting Type:**
-- **Client Meeting:** souBIM + client discuss decisions
+- **Client Meeting:** Atelier Norte + client discuss decisions
 - **Multi-Disciplinary:** Architecture + MEP + Landscape + Internal (internal-facing)
-- **Internal:** souBIM team only
+- **Internal:** Atelier Norte team only
 
 **Vector Search (H3):** Semantic search using embeddings and cosine distance (Phase 1).
 

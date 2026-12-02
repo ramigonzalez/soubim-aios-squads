@@ -39,7 +39,7 @@
 ### Persona 1: Gabriela (Director) - The Strategic Overseer
 
 **Demographics:**
-- Role: Architecture Director, souBIM
+- Role: Architecture Director, Atelier Norte
 - Experience: 15+ years architecture, transitioning to sales focus
 - Tech Proficiency: Medium (Monday.com, Google Meet, email)
 - Usage Pattern: 3-5x/week async reviews, during and after maternity leave

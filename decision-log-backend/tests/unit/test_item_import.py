@@ -12,7 +12,7 @@ from tests.org_helpers import default_org_id
 
 @pytest.fixture
 def meeting_source(db_session: Session) -> Source:
-    project = Project(owner_organization_id=default_org_id(db_session), name="Edifício Aurora", description="Construtora: Construtora Horizonte")
+    project = Project(owner_organization_id=default_org_id(db_session), name="Edifício Aurora", description="Construtora: Horizonte")
     db_session.add(project)
     db_session.flush()
     source = Source(

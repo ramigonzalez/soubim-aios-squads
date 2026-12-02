@@ -32,7 +32,7 @@ Authenticate user and receive JWT token.
 
 ```json
 {
-  "email": "gabriela@soubim.com",
+  "email": "gabriela@ateliernorte.com",
   "password": "secure_password"
 }
 ```
@@ -45,7 +45,7 @@ Authenticate user and receive JWT token.
   "token_type": "bearer",
   "user": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
-    "email": "gabriela@soubim.com",
+    "email": "gabriela@ateliernorte.com",
     "name": "Gabriela",
     "role": "director"
   }
@@ -74,7 +74,7 @@ Get current authenticated user information.
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
-  "email": "gabriela@soubim.com",
+  "email": "gabriela@ateliernorte.com",
   "name": "Gabriela",
   "role": "director",
   "projects": [
@@ -154,7 +154,7 @@ Get detailed information about a specific project.
     {
       "user_id": "550e8400-e29b-41d4-a716-446655440100",
       "name": "Gabriela",
-      "email": "gabriela@soubim.com",
+      "email": "gabriela@ateliernorte.com",
       "role": "owner"
     }
   ],
@@ -307,8 +307,8 @@ Get complete details for a single decision including transcript excerpt.
     "date": "2026-02-01T14:00:00Z",
     "duration_minutes": 120,
     "participants": [
-      {"name": "Gabriela", "email": "gabriela@soubim.com", "role": "director"},
-      {"name": "Carlos", "email": "carlos@soubim.com", "role": "structural_engineer"}
+      {"name": "Gabriela", "email": "gabriela@ateliernorte.com", "role": "director"},
+      {"name": "Carlos", "email": "carlos@ateliernorte.com", "role": "structural_engineer"}
     ]
   },
   "created_at": "2026-02-01T14:45:00Z",
@@ -352,7 +352,7 @@ Update decision (approval, notes).
   "id": "550e8400-e29b-41d4-a716-446655440200",
   "decision_statement": "Changed structural material from concrete to steel",
   "approved": true,
-  "approved_by": "gabriela@soubim.com",
+  "approved_by": "gabriela@ateliernorte.com",
   "approved_at": "2026-02-05T10:00:00Z",
   "approval_notes": "Approved - aligns with project vision"
 }
@@ -468,12 +468,12 @@ Receive transcripts from Tactiq webhook.
   "participants": [
     {
       "name": "Gabriela",
-      "email": "gabriela@soubim.com",
+      "email": "gabriela@ateliernorte.com",
       "role": "director"
     },
     {
       "name": "Carlos",
-      "email": "carlos@soubim.com",
+      "email": "carlos@ateliernorte.com",
       "role": "structural_engineer"
     }
   ],

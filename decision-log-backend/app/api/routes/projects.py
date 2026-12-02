@@ -49,11 +49,11 @@ router = APIRouter()
 
 def _require_drive_folder_permission(db: Session, user, new_value, current_value=None) -> None:
     """Story 12.2 security review: only the platform may set or change ``drive_folder_id``.
-    Story 12.13: the platform operator (``users.is_platform_operator``), no longer souBIM's admins.
+    Story 12.13: the platform operator (``users.is_platform_operator``), no longer Atelier Norte's admins.
 
-    The Drive monitor and curation upload use the platform's (souBIM) Drive service account, so a
-    folder id set by another organization would ingest souBIM's files into that organization's
-    project (or write its content into souBIM's folder). Re-sending the current value is allowed.
+    The Drive monitor and curation upload use the platform's (Atelier Norte) Drive service account, so a
+    folder id set by another organization would ingest Atelier Norte's files into that organization's
+    project (or write its content into Atelier Norte's folder). Re-sending the current value is allowed.
     """
     if (new_value or None) == (current_value or None):
         return

@@ -2,7 +2,7 @@
 
 **Document:** Team Handoff Guide
 **Date:** 2026-02-07
-**Project:** DecisionLog (Decision Management System for souBIM)
+**Project:** DecisionLog (Decision Management System for Atelier Norte)
 **Status:** Ready for Development Phase
 
 ---
@@ -106,7 +106,7 @@ You will take the **Project Brief** and expand it into a detailed **Product Requ
 10. **Glossary & Terminology**
     - Define key terms (Decision, Consensus, Impact, Discipline, etc.)
     - Architectural terminology explained
-    - souBIM-specific context
+    - Atelier Norte-specific context
 
 ### Critical Success Factors
 

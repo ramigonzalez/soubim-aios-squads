@@ -202,7 +202,7 @@ class TestWorker:
 
 class TestIngestionRoutes:
     def _director(self, db_session: Session) -> User:
-        user = User(email="dir@soubim.com", password_hash="x", name="Gabriela", role="director")
+        user = User(email="dir@ateliernorte.com", password_hash="x", name="Gabriela", role="director")
         db_session.add(user)
         make_org_member(db_session, user, "admin")  # Story 12.2
         db_session.commit()

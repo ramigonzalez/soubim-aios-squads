@@ -20,9 +20,9 @@ import api from '../../services/api'
 const mockedApi = vi.mocked(api)
 
 const owner: ProjectOrganization = {
-  organization_id: 'org-soubim',
-  name: 'souBIM',
-  slug: 'soubim',
+  organization_id: 'org-atelier',
+  name: 'Atelier Norte',
+  slug: 'atelier-norte',
   access: 'owner',
   invited_by: null,
   created_at: null,
@@ -63,12 +63,12 @@ describe('ProjectSharing (Story 12.3)', () => {
     renderSharing()
     expect(await screen.findByText('Organizations with access')).toBeInTheDocument()
     expect(mockedApi.get).toHaveBeenCalledWith('/projects/p1/organizations')
-    expect(screen.getByText('souBIM')).toBeInTheDocument()
+    expect(screen.getByText('Atelier Norte')).toBeInTheDocument()
     expect(screen.getByText('Owner')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Access for Construtora Horizonte' })).toHaveTextContent('Viewer')
     // the owner cannot be changed or removed
-    expect(screen.queryByLabelText('Access for souBIM')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Remove souBIM')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Access for Atelier Norte')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Remove Atelier Norte')).not.toBeInTheDocument()
   })
 
   it('renders nothing when the user cannot manage shares', async () => {

@@ -21,7 +21,7 @@ const CONNECTED = {
   configured: true,
   connected: true,
   needs_reconnect: false,
-  account_label: 'gabriela@soubim.com',
+  account_label: 'gabriela@ateliernorte.com',
   connected_at: '2026-10-06T12:00:00',
   auto_import: { enabled: false, visibility: 'internal' },
 }
@@ -35,7 +35,7 @@ const MEETING = {
   started_at: '2026-10-01T13:00:00',
   duration_minutes: 45,
   invitees: [{ name: 'Ana Souza', email: 'ana@example.com' }],
-  recorded_by: { name: 'Gabriela', email: 'gabriela@soubim.com' },
+  recorded_by: { name: 'Gabriela', email: 'gabriela@ateliernorte.com' },
   share_url: null,
   platform: 'meet',
   imports: [
@@ -113,7 +113,7 @@ describe('Phase 4c — Integrações', () => {
       wrap('/settings/integrations?fathom=pending&nonce=n-1')
       expect(await screen.findByText('Conta do Fathom conectada.')).toBeInTheDocument()
       expect(api.post).toHaveBeenCalledWith('/integrations/fathom/confirm', { nonce: 'n-1' })
-      expect(await screen.findByText('Conectado como gabriela@soubim.com')).toBeInTheDocument()
+      expect(await screen.findByText('Conectado como gabriela@ateliernorte.com')).toBeInTheDocument()
       expect(screen.getByText('Conectado em 06/10/2026')).toBeInTheDocument()
       expect(screen.getByText('Conectado')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Ver reuniões do Fathom' })).toHaveAttribute('href', '/settings/integrations/fathom')

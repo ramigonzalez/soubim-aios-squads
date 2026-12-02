@@ -45,7 +45,7 @@ def output(*statements, summary="Resumo"):
 
 @pytest.fixture
 def admin(db_session: Session) -> User:
-    user = User(email="admin@soubim.com", password_hash="x", name="Admin", role="director")
+    user = User(email="admin@ateliernorte.com", password_hash="x", name="Admin", role="director")
     db_session.add(user)
     make_org_member(db_session, user, "admin")
     db_session.commit()
@@ -54,7 +54,7 @@ def admin(db_session: Session) -> User:
 
 @pytest.fixture
 def member(db_session: Session) -> User:
-    user = User(email="member@soubim.com", password_hash="x", name="Member", role="architect")
+    user = User(email="member@ateliernorte.com", password_hash="x", name="Member", role="architect")
     db_session.add(user)
     make_org_member(db_session, user, "member")
     db_session.commit()

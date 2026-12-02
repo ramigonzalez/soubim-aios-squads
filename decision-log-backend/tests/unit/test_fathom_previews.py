@@ -80,7 +80,7 @@ def previews(db):
 
 @pytest.fixture
 def other_user(db_session: Session, org) -> User:
-    u = User(email="ana@soubim.com", password_hash="x", name="Ana", role="director")
+    u = User(email="ana@ateliernorte.com", password_hash="x", name="Ana", role="director")
     db_session.add(u)
     make_org_member(db_session, u, "admin", org)
     db_session.commit()

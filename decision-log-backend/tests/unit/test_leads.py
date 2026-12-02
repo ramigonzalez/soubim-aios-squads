@@ -10,9 +10,9 @@ from app.utils.security import create_access_token, hash_password
 FORM = {
     "mode": "pilot",
     "name": " Gabriela Souza ",
-    "company": "souBIM",
+    "company": "Atelier Norte",
     "whatsapp": "(11) 9 8765-4321",
-    "email": "gabriela@soubim.com.br",
+    "email": "gabriela@ateliernorte.com.br",
     "role": "partner",
     "team_size": "10-24",
     "website": "",
@@ -27,7 +27,7 @@ def client(pg_session):
 
 
 def _headers(db: Session, operator: bool):
-    user = User(email="op@platform.com" if operator else "gabi@soubim.com", password_hash=hash_password("password"), name="Operadora",
+    user = User(email="op@platform.com" if operator else "gabi@ateliernorte.com", password_hash=hash_password("password"), name="Operadora",
                 role="director", is_platform_operator=operator)
     db.add(user)
     db.commit()

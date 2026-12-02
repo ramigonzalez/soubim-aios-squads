@@ -50,12 +50,12 @@ PAYLOAD = {
 
 @pytest.fixture
 def org(db_session: Session):
-    return make_org(db_session, "souBIM", "soubim-test")
+    return make_org(db_session, "Atelier Norte", "atelier-norte-test")
 
 
 @pytest.fixture
 def user(db_session: Session, org) -> User:
-    u = User(email="rami@soubim.com", password_hash="x", name="Rami", role="director")
+    u = User(email="rami@ateliernorte.com", password_hash="x", name="Rami", role="director")
     db_session.add(u)
     make_org_member(db_session, u, "admin", org)
     db_session.commit()
@@ -235,7 +235,7 @@ class TestDelivery:
         assert counts(db_session) == (0, 0, 0, 0)
 
     def test_valid_signature_for_another_connection_is_rejected(self, client, db_session, org, project, conn, fake):
-        other_user = User(email="b@soubim.com", password_hash="x", name="B", role="director")
+        other_user = User(email="b@ateliernorte.com", password_hash="x", name="B", role="director")
         db_session.add(other_user)
         make_org_member(db_session, other_user, "admin", org)
         db_session.commit()
@@ -510,7 +510,7 @@ class TestUnassigned:
         drop_rules(db_session)
         deliver(client, conn.id)
         item = routes.fathom_unassigned(db=db_session, user=user)[0]
-        intruder = User(email="i@soubim.com", password_hash="x", name="I", role="director")
+        intruder = User(email="i@ateliernorte.com", password_hash="x", name="I", role="director")
         db_session.add(intruder)
         make_org_member(db_session, intruder, "admin", org)
         db_session.commit()
