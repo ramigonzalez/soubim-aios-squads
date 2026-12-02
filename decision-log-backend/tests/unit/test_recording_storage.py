@@ -92,17 +92,17 @@ def recordings_dir(tmp_path, monkeypatch):
 
 @pytest.fixture
 def user(db_session: Session, org) -> User:
-    u = User(email="dir@soubim.com", password_hash="x", name="Gabriela", role="director")
+    u = User(email="dir@ateliernorte.com", password_hash="x", name="Gabriela", role="director")
     db_session.add(u)
     make_org_member(db_session, u, "admin", org)  # Story 12.2: access comes from org membership
     db_session.commit()
     return u
 
 
-def _soubim(db: Session) -> Organization:
-    o = db.query(Organization).filter(Organization.slug == "soubim").first()
+def _atelier(db: Session) -> Organization:
+    o = db.query(Organization).filter(Organization.slug == "atelier-norte").first()
     if o is None:
-        o = Organization(name="Soubim", slug="soubim")
+        o = Organization(name="Atelier Norte", slug="atelier-norte")
         db.add(o)
         db.commit()
     return o
@@ -110,12 +110,12 @@ def _soubim(db: Session) -> Organization:
 
 @pytest.fixture
 def org(db_session: Session) -> Organization:
-    return _soubim(db_session)
+    return _atelier(db_session)
 
 
 def make_source(db: Session, org_id=None) -> Source:
-    """Source in a project owned by ``org_id`` (default: Soubim — owner is NOT NULL since 12.2)."""
-    project = Project(name="Edifício Aurora", owner_organization_id=org_id or _soubim(db).id)
+    """Source in a project owned by ``org_id`` (default: Atelier Norte — owner is NOT NULL since 12.2)."""
+    project = Project(name="Edifício Aurora", owner_organization_id=org_id or _atelier(db).id)
     db.add(project)
     db.flush()
     source = Source(

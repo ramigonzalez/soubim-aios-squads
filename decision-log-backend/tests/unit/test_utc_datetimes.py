@@ -56,7 +56,7 @@ def test_project_detail_and_notifications_on_timestamptz_columns(migrated_schema
     from app.main import app
 
     client = TestClient(app)
-    user = User(email="gabriela@soubim.com", password_hash=hash_password("password"), name="Gabriela", role="director")
+    user = User(email="gabriela@ateliernorte.com", password_hash=hash_password("password"), name="Gabriela", role="director")
     pg_session.add(user)
     make_org_member(pg_session, user, "admin")
     project = Project(owner_organization_id=default_org_id(pg_session), name="Torre Alpha")

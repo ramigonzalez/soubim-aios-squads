@@ -64,12 +64,12 @@ def page(items, next_cursor=None):
 
 @pytest.fixture
 def org(db_session: Session):
-    return make_org(db_session, "souBIM", "soubim-test")
+    return make_org(db_session, "Atelier Norte", "atelier-norte-test")
 
 
 @pytest.fixture
 def user(db_session: Session, org) -> User:
-    u = User(email="rami@soubim.com", password_hash="x", name="Rami", role="director")
+    u = User(email="rami@ateliernorte.com", password_hash="x", name="Rami", role="director")
     db_session.add(u)
     make_org_member(db_session, u, "admin", org)
     db_session.commit()
@@ -247,7 +247,7 @@ class TestBrowse:
         assert exc.value.status_code == 502
 
     def test_import_projects_are_those_with_write_access(self, db_session, org, user, project):
-        member = User(email="m@soubim.com", password_hash="x", name="Member", role="architect")
+        member = User(email="m@ateliernorte.com", password_hash="x", name="Member", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)
         other = Project(owner_organization_id=org.id, name="Not assigned")
@@ -296,7 +296,7 @@ class TestStartImport:
         outsider = User(email="out@horizonte.com", password_hash="x", name="Out", role="client")
         db_session.add(outsider)
         make_org_member(db_session, outsider, "admin", make_org(db_session, "Construtora Horizonte"))
-        member = User(email="m@soubim.com", password_hash="x", name="Member", role="architect")
+        member = User(email="m@ateliernorte.com", password_hash="x", name="Member", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)  # not assigned to the project
         db_session.commit()
@@ -433,7 +433,7 @@ class TestImportJob:
         api(fake, "POST", f"/recordings/{REC}/download", httpx.Response(422, json={"error": "no_media"}))
         body = start(db_session, user, project)
 
-        admin2 = User(email="a2@soubim.com", password_hash="x", name="Admin 2", role="director")
+        admin2 = User(email="a2@ateliernorte.com", password_hash="x", name="Admin 2", role="director")
         outsider = User(email="out@horizonte.com", password_hash="x", name="Out", role="client")
         db_session.add_all([admin2, outsider])
         make_org_member(db_session, admin2, "admin", org)
@@ -598,7 +598,7 @@ class TestConcurrentRefresh:
         for the first's row lock, sees the new token and does not refresh again."""
         Session_ = sessionmaker(bind=pg_engine)
         setup = Session_()
-        u = User(email="race@soubim.com", password_hash="x", name="Race", role="director")
+        u = User(email="race@ateliernorte.com", password_hash="x", name="Race", role="director")
         setup.add(u)
         setup.commit()
         make_connection(setup, u, expires_in=timedelta(seconds=-1))
@@ -696,7 +696,7 @@ class TestImportVisibility:
         assert (source.owner_organization_id, source.visibility) == (org.id, "shared")
 
     def test_only_admins_can_import_as_shared(self, db_session, org, user, project, fake, fake_s3):
-        member = User(email="m2@soubim.com", password_hash="x", name="Member", role="architect")
+        member = User(email="m2@ateliernorte.com", password_hash="x", name="Member", role="architect")
         db_session.add(member)
         make_org_member(db_session, member, "member", org)
         assign_to_project(db_session, member, project)
@@ -722,7 +722,7 @@ class TestImportVisibility:
         happy_fathom(fake)
         body = start(db_session, partner.admin, project)  # same recording, in both Fathom accounts
 
-        # in flight: souBIM (project owner) neither sees the import nor its id/status
+        # in flight: Atelier Norte (project owner) neither sees the import nor its id/status
         assert marks(db_session, user) == []
         assert [m["id"] for m in marks(db_session, partner.admin)] == [body["id"]]
         with pytest.raises(HTTPException) as exc:
@@ -741,7 +741,7 @@ class TestImportVisibility:
             start(db_session, user, project)
         assert exc.value.detail["import"] is None
 
-        # Construtora Horizonte shares the meeting → souBIM sees the import (and the meeting)
+        # Construtora Horizonte shares the meeting → Atelier Norte sees the import (and the meeting)
         source.visibility = "shared"
         db_session.commit()
         assert [(m["source_id"], m["visibility"]) for m in marks(db_session, user)] == [(body["id"], "shared")]

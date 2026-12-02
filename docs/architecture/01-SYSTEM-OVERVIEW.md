@@ -130,10 +130,10 @@ Response: 202 Accepted (async processing)
 {
   "webhook_id": "tactiq_12345",
   "meeting_id": "google_meet_abc",
-  "project_id": "soubim_tower_alpha",
+  "project_id": "atelier_tower_alpha",
   "meeting_type": "multi-disciplinary",
   "participants": [
-    {"name": "Gabriela", "email": "g@soubim.com", "role": "director"},
+    {"name": "Gabriela", "email": "g@ateliernorte.com", "role": "director"},
     {"name": "Carlos", "email": "c@mep.com", "role": "mep_engineer"}
   ],
   "transcript": "FULL MEETING TRANSCRIPT TEXT (20K tokens)...",
@@ -662,7 +662,7 @@ WITH (m=16, ef_construction=64);
 ```json
 Request:
 {
-  "email": "gabriela@soubim.com",
+  "email": "gabriela@ateliernorte.com",
   "password": "..."
 }
 
@@ -672,7 +672,7 @@ Response: 200 OK
   "token_type": "bearer",
   "user": {
     "id": "uuid",
-    "email": "gabriela@soubim.com",
+    "email": "gabriela@ateliernorte.com",
     "name": "Gabriela",
     "role": "director"
   }
@@ -693,7 +693,7 @@ Headers: Authorization: Bearer <token>
 Response: 200 OK
 {
   "id": "uuid",
-  "email": "gabriela@soubim.com",
+  "email": "gabriela@ateliernorte.com",
   "name": "Gabriela",
   "role": "director"
 }

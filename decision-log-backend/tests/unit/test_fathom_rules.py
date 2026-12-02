@@ -95,7 +95,7 @@ class TestRuleCrud:
 
 class TestRulePermissions:
     def test_assigned_reviewer_can_manage_rules(self, db_session, org, project):
-        reviewer = new_user(db_session, "rev@soubim.com", org, "reviewer")
+        reviewer = new_user(db_session, "rev@ateliernorte.com", org, "reviewer")
         assign_to_project(db_session, reviewer, project)
         db_session.commit()
         rule = create(db_session, reviewer, project)
@@ -105,7 +105,7 @@ class TestRulePermissions:
     @pytest.mark.parametrize("role,assigned", [("member", True), ("reviewer", False), ("member", False)])
     def test_others_get_403(self, db_session, org, user, project, role, assigned):
         rule = create(db_session, user, project)
-        someone = new_user(db_session, f"{role}{assigned}@soubim.com", org, role)
+        someone = new_user(db_session, f"{role}{assigned}@ateliernorte.com", org, role)
         if assigned:
             assign_to_project(db_session, someone, project)
             db_session.commit()
@@ -151,10 +151,10 @@ class TestMatching:
     def test_emails_and_domains_of_invitees_and_recorder(self):
         facts = self.facts({
             "calendar_invitees": [{"email": " Ana@Cliente.com.br "}, {"name": "no email"}, "junk", {"email_domain": "@Parceiro.com"}],
-            "recorded_by": {"email": "rami@soubim.com"},
+            "recorded_by": {"email": "rami@ateliernorte.com"},
         })
-        assert facts.emails == {"ana@cliente.com.br", "rami@soubim.com"}
-        assert facts.domains == {"cliente.com.br", "soubim.com", "parceiro.com"}
+        assert facts.emails == {"ana@cliente.com.br", "rami@ateliernorte.com"}
+        assert facts.domains == {"cliente.com.br", "ateliernorte.com", "parceiro.com"}
         assert fathom_rules.rule_matches(self.rule("participant_email", "ANA@cliente.com.br"), facts)
         assert fathom_rules.rule_matches(self.rule("participant_domain", "Cliente.com.br"), facts)
         assert fathom_rules.rule_matches(self.rule("participant_domain", "parceiro.com"), facts)

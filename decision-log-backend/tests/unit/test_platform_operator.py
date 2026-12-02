@@ -476,7 +476,7 @@ class TestCreatePlatformOperatorScript:
         assert db_session.query(User).one().password_hash == hash_before
 
     def test_existing_user_only_gets_the_flag(self, script, db_session):
-        org = make_org(db_session, "souBIM", "soubim")
+        org = make_org(db_session, "Atelier Norte", "atelier-norte")
         user = User(email="rami@example.com", password_hash=hash_password(PASSWORD), name="Rami", role="director")
         db_session.add(user)
         db_session.flush()

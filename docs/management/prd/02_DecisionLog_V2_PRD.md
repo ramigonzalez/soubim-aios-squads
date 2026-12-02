@@ -5,7 +5,7 @@
 **Last Updated:** 2026-02-16
 **Status:** Draft — Pending Review (v2.2 with Story 8.1 refinement)
 **Product Owner:** Morgan (PM)
-**For:** souBIM Architecture Company
+**For:** Atelier Norte Architecture Company
 **Supersedes:** Extends PRD v1.0 (01_DecisionLog_PRD.md)
 
 ---

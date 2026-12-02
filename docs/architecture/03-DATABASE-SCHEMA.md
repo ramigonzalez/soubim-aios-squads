@@ -188,12 +188,12 @@ CREATE INDEX idx_transcripts_webhook ON transcripts(webhook_id);
 [
   {
     "name": "Gabriela",
-    "email": "gabriela@soubim.com",
+    "email": "gabriela@ateliernorte.com",
     "role": "director"
   },
   {
     "name": "Carlos",
-    "email": "carlos@soubim.com",
+    "email": "carlos@ateliernorte.com",
     "role": "structural_engineer"
   }
 ]

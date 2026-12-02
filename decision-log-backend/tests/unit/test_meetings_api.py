@@ -23,7 +23,7 @@ def recordings_dir(tmp_path, monkeypatch):
 
 @pytest.fixture
 def director(db_session: Session) -> User:
-    user = User(email="dir@soubim.com", password_hash="x", name="Gabriela", role="director")
+    user = User(email="dir@ateliernorte.com", password_hash="x", name="Gabriela", role="director")
     db_session.add(user)
     make_org_member(db_session, user, "admin")  # Story 12.2: access through the organization
     db_session.commit()
@@ -32,7 +32,7 @@ def director(db_session: Session) -> User:
 
 @pytest.fixture
 def architect(db_session: Session) -> User:
-    user = User(email="arch@soubim.com", password_hash="x", name="Outsider", role="architect")
+    user = User(email="arch@ateliernorte.com", password_hash="x", name="Outsider", role="architect")
     db_session.add(user)
     make_org_member(db_session, user, "member")  # same organization, not assigned to the project
     db_session.commit()

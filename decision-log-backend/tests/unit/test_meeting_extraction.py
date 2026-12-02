@@ -13,7 +13,7 @@ from app.services import extraction_v2, ingestion_pipeline
 from app.services.extraction_v2 import ExtractionError, extract_meeting, run_meeting_extraction
 from tests.org_helpers import default_org_id
 
-TRANSCRIPT = """souBIM + Construtora Horizonte | Edifício Aurora - Quinzenal
+TRANSCRIPT = """Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal
 
 ---
 
@@ -154,7 +154,7 @@ def approved_meeting(db_session: Session) -> Source:
     db_session.add(ProjectParticipant(project_id=project.id, name="Ana Souza",
                                       discipline="client", role="Construtora Horizonte"))
     source = Source(
-        project_id=project.id, source_type="meeting", title="souBIM + Construtora Horizonte | Edifício Aurora - Quinzenal",
+        project_id=project.id, source_type="meeting", title="Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal",
         occurred_at=datetime(2026, 9, 4), meeting_type="Quinzenal", duration_minutes=98,
         raw_content=TRANSCRIPT, ingestion_status="approved", included=True,
     )
@@ -197,7 +197,7 @@ class TestPipeline:
         run_pipeline(approved_meeting, client)
 
         prompt = client.calls[0]["messages"][0]["content"]
-        assert "souBIM + Construtora Horizonte | Edifício Aurora - Quinzenal" in prompt
+        assert "Atelier Norte + Construtora Horizonte | Edifício Aurora - Quinzenal" in prompt
         assert "2026-09-04" in prompt and "98 minutes" in prompt and "Quinzenal" in prompt
         assert "- Ana Souza (client) — Construtora Horizonte" in prompt
         assert "Untitled Meeting" not in prompt

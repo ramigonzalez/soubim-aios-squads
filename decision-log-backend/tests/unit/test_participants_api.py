@@ -42,7 +42,7 @@ def test_participants(db_session: Session, test_project):
             id=uuid.uuid4(),
             project_id=test_project.id,
             name="Carlos",
-            email="carlos@soubim.com",
+            email="carlos@ateliernorte.com",
             discipline="structural",
             role="Lead Engineer",
         ),
@@ -50,7 +50,7 @@ def test_participants(db_session: Session, test_project):
             id=uuid.uuid4(),
             project_id=test_project.id,
             name="Gabriela",
-            email="gabriela@soubim.com",
+            email="gabriela@ateliernorte.com",
             discipline="architecture",
             role="Director",
         ),
@@ -58,7 +58,7 @@ def test_participants(db_session: Session, test_project):
             id=uuid.uuid4(),
             project_id=test_project.id,
             name="André",
-            email="andre@soubim.com",
+            email="andre@ateliernorte.com",
             discipline="mep",
             role="MEP Coordinator",
         ),
@@ -85,7 +85,7 @@ class TestParticipantCRUD:
             id=uuid.uuid4(),
             project_id=test_project.id,
             name="Roberto",
-            email="roberto@soubim.com",
+            email="roberto@ateliernorte.com",
             discipline="civil",
             role="Civil Engineer",
         )
@@ -169,7 +169,7 @@ class TestParticipantValidation:
             db_session.query(ProjectParticipant)
             .filter(
                 ProjectParticipant.project_id == test_project.id,
-                ProjectParticipant.email == "carlos@soubim.com",
+                ProjectParticipant.email == "carlos@ateliernorte.com",
             )
             .first()
         )

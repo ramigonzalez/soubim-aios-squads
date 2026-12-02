@@ -148,7 +148,7 @@ class User(Base):
 
 
 class Organization(Base):
-    """A company using DecisionLog (Story 12.1): souBIM, Construtora Horizonte, future AEC firms.
+    """A company using DecisionLog (Story 12.1): Atelier Norte, Construtora Horizonte, future AEC firms.
 
     Every company is an organization; none is special-cased. Organizations own
     projects and (Story 12.4) meetings; projects can be shared between them (12.3).
