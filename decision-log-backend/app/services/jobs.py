@@ -2,7 +2,9 @@
 
 The web API enqueues jobs; workers (`python -m app.worker`) claim one at a time with
 SELECT … FOR UPDATE SKIP LOCKED, so concurrent workers never run the same job.
-Failed jobs are retried with exponential backoff until max_attempts.
+Failed jobs are retried with exponential backoff until max_attempts. A handler that waits on
+something outside (Story 13.21: Fathom preparing a video) raises RescheduleJob instead of
+sleeping: the job goes back to the queue for later without using an attempt.
 """
 
 import logging
@@ -21,6 +23,19 @@ STALE_AFTER = timedelta(minutes=30)  # a running job older than this lost its wo
 
 class PermanentJobError(Exception):
     """A failure that retrying will not fix (bad input, missing handler)."""
+
+
+class RescheduleJob(Exception):
+    """Not a failure: run the job again in ``delay_seconds`` (Story 13.21).
+
+    Raised by a handler that must wait on something outside instead of sleeping in the worker.
+    ``payload`` is merged into the job's payload, so the next run knows what it was waiting for.
+    """
+
+    def __init__(self, delay_seconds: float, payload: Optional[Dict[str, Any]] = None, reason: str = ""):
+        self.delay_seconds = delay_seconds
+        self.payload = payload or {}
+        super().__init__(reason or f"rescheduled in {delay_seconds:g} s")
 
 
 def enqueue(
@@ -92,6 +107,22 @@ def mark_failed(db: Session, job: Job, error: str, retryable: bool = True, now: 
     job.status = "failed"
     db.commit()
     return True
+
+
+def reschedule(
+    db: Session, job: Job, delay_seconds: float, payload: Optional[Dict[str, Any]] = None,
+    now: Optional[datetime] = None,
+) -> None:
+    """Back to the queue for ``delay_seconds`` without using an attempt (Story 13.21). Commits."""
+    now = now or datetime.utcnow()
+    job.status = "queued"
+    job.attempts = max(0, job.attempts - 1)  # claim_next counted this run as an attempt
+    job.run_after = now + timedelta(seconds=delay_seconds)
+    job.locked_by = None
+    job.locked_at = None
+    if payload:
+        job.payload = {**(job.payload or {}), **payload}  # new dict: JSON columns do not track in-place edits
+    db.commit()
 
 
 def requeue_stale(db: Session, now: Optional[datetime] = None) -> int:

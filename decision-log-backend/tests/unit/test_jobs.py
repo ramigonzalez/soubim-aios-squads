@@ -1,7 +1,10 @@
-"""Tests for the background job queue and worker (Story 13.2)."""
+"""Tests for the background job queue and worker (Story 13.2; concurrent lanes and re-scheduling, 13.21)."""
 
 import asyncio
 import json
+import threading
+import time
+from collections import Counter
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -91,6 +94,23 @@ class TestQueue:
         db_session.refresh(job)
         assert (job.status, job.locked_by) == ("queued", None)
 
+    def test_reschedule_gives_the_attempt_back_and_merges_the_payload(self, db_session: Session):
+        """Story 13.21: waiting is not a failure — attempts already used by real failures are kept."""
+        job = jobs.enqueue(db_session, "fathom_import", {"import_id": "x"}, max_attempts=2)
+        job.run_after = T0
+        db_session.commit()
+        claimed = jobs.claim_next(db_session, "w1", now=T0)
+        jobs.mark_failed(db_session, claimed, "Fathom 503", now=T0)  # attempt 1 used by a real failure
+
+        claimed = jobs.claim_next(db_session, "w1", now=T0 + timedelta(minutes=1))
+        assert claimed.attempts == 2
+        jobs.reschedule(db_session, claimed, 15, {"checks": 1}, now=T0 + timedelta(minutes=1))
+
+        db_session.refresh(job)
+        assert (job.status, job.attempts, job.locked_by, job.locked_at) == ("queued", 1, None, None)
+        assert job.run_after == T0 + timedelta(minutes=1, seconds=15)
+        assert job.payload == {"import_id": "x", "checks": 1}
+
 
 @pytest.mark.postgresql
 class TestConcurrentWorkers:
@@ -117,6 +137,110 @@ class TestConcurrentWorkers:
             holder.rollback()
             holder.close()
             other.close()
+
+
+@pytest.mark.postgresql
+class TestConcurrentLanes:
+    """Story 13.21: one worker process runs WORKER_CONCURRENCY jobs at a time, never the same job twice."""
+
+    @pytest.fixture(autouse=True)
+    def fast_poll(self, monkeypatch):
+        monkeypatch.setattr(worker, "POLL_SECONDS", 0.05)
+
+    def _enqueue(self, Session_, count: int) -> list:
+        db = Session_()
+        ids = [jobs.enqueue(db, "lane_test", {"n": n}).id for n in range(count)]
+        db.commit()
+        db.close()
+        return ids
+
+    def _statuses(self, Session_) -> Counter:
+        db = Session_()
+        try:
+            return Counter(status for (status,) in db.query(Job.status).filter(Job.type == "lane_test"))
+        finally:
+            db.close()
+
+    def _start(self, Session_, concurrency: int):
+        stop = threading.Event()
+        runner = threading.Thread(target=worker.run_worker, args=(stop,),
+                                  kwargs={"concurrency": concurrency, "session_factory": Session_, "worker_id": "test"})
+        runner.start()
+        return stop, runner
+
+    def _wait_for(self, condition, timeout: float = 20.0) -> None:
+        deadline = time.monotonic() + timeout
+        while not condition():
+            assert time.monotonic() < deadline, "timed out"
+            time.sleep(0.05)
+
+    def test_two_jobs_run_at_the_same_time(self, pg_engine, monkeypatch):
+        Session_ = sessionmaker(bind=pg_engine)
+        both_running = threading.Barrier(2, timeout=10)  # breaks unless both handlers are inside at once
+        ran = []
+
+        def handler(payload):
+            ran.append((payload["n"], threading.current_thread().name))
+            both_running.wait()
+
+        monkeypatch.setitem(worker.HANDLERS, "lane_test", handler)
+        self._enqueue(Session_, 2)
+        stop, runner = self._start(Session_, concurrency=2)
+        try:
+            self._wait_for(lambda: self._statuses(Session_)["succeeded"] == 2)
+        finally:
+            stop.set()
+            runner.join(timeout=20)
+
+        assert not runner.is_alive()
+        assert sorted(n for n, _ in ran) == [0, 1]
+        assert {lane for _, lane in ran} == {"worker-lane-1", "worker-lane-2"}
+
+    def test_lanes_never_claim_the_same_job(self, pg_engine, monkeypatch):
+        Session_ = sessionmaker(bind=pg_engine)
+        ran, lock = [], threading.Lock()
+
+        def handler(payload):
+            with lock:
+                ran.append(payload["n"])
+            time.sleep(0.01)
+
+        monkeypatch.setitem(worker.HANDLERS, "lane_test", handler)
+        self._enqueue(Session_, 40)
+        stop, runner = self._start(Session_, concurrency=4)
+        try:
+            self._wait_for(lambda: self._statuses(Session_)["succeeded"] == 40)
+        finally:
+            stop.set()
+            runner.join(timeout=20)
+
+        assert sorted(ran) == list(range(40))  # each job ran exactly once
+        db = Session_()
+        assert {j.attempts for j in db.query(Job).filter(Job.type == "lane_test")} == {1}
+        db.close()
+
+    def test_stopping_finishes_the_job_in_progress_and_claims_no_more(self, pg_engine, monkeypatch):
+        Session_ = sessionmaker(bind=pg_engine)
+        started, release = threading.Event(), threading.Event()
+
+        def handler(payload):
+            started.set()
+            assert release.wait(10)
+
+        monkeypatch.setitem(worker.HANDLERS, "lane_test", handler)
+        self._enqueue(Session_, 2)
+        stop, runner = self._start(Session_, concurrency=1)
+        try:
+            assert started.wait(10)
+            stop.set()  # SIGTERM while a job runs
+            runner.join(timeout=0.5)
+            assert runner.is_alive()  # waits for the job in progress
+        finally:
+            release.set()
+            runner.join(timeout=20)
+
+        assert not runner.is_alive()
+        assert self._statuses(Session_) == Counter({"succeeded": 1, "queued": 1})
 
 
 @pytest.fixture
@@ -198,6 +322,51 @@ class TestWorker:
         db_session.expire_all()
         job = db_session.query(Job).one()
         assert job.status == "failed" and message in job.last_error
+
+    def test_a_handler_that_waits_is_rescheduled_without_using_attempts(self, db_session: Session, factory,
+                                                                        monkeypatch):
+        """Story 13.21: RescheduleJob puts the job back in the queue — even with max_attempts=1."""
+        calls = []
+
+        def waits_then_succeeds(payload):
+            calls.append(dict(payload))
+            if len(calls) < 4:
+                raise jobs.RescheduleJob(15, {"checks": len(calls)}, reason="still preparing")
+
+        monkeypatch.setitem(worker.HANDLERS, "fathom_import", waits_then_succeeds)
+        job = jobs.enqueue(db_session, "fathom_import", {"import_id": "x"}, max_attempts=1)
+        db_session.commit()
+
+        for check in range(1, 4):
+            before = datetime.utcnow()
+            assert worker.run_once("w1", session_factory=factory) is True
+            db_session.expire_all()
+            job = db_session.get(Job, job.id)
+            assert (job.status, job.attempts, job.locked_by, job.last_error) == ("queued", 0, None, None)
+            assert job.payload == {"import_id": "x", "checks": check}
+            assert 14 <= (job.run_after - before).total_seconds() <= 16
+            assert worker.run_once("w1", session_factory=factory) is False  # not due yet: the lane is free
+            job.run_after = datetime.utcnow() - timedelta(seconds=1)
+            db_session.commit()
+
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
+        job = db_session.get(Job, job.id)
+        assert (job.status, job.attempts) == ("succeeded", 1)
+        assert calls[-1] == {"import_id": "x", "checks": 3}  # the handler sees what it was waiting for
+
+    def test_concurrency_comes_from_the_setting(self, monkeypatch):
+        """Story 13.21: WORKER_CONCURRENCY lanes (default 2), each with its own worker id."""
+        from app.config import Settings, settings
+
+        assert Settings.model_fields["worker_concurrency"].default == 2
+        monkeypatch.setattr(settings, "worker_concurrency", 3)
+        names = set()
+        monkeypatch.setattr(worker, "_lane", lambda worker_id, stop, factory: names.add(worker_id))
+        stop = threading.Event()
+        stop.set()
+        worker.run_worker(stop, worker_id="host:1")
+        assert names == {"host:1:1", "host:1:2", "host:1:3"}
 
 
 class TestIngestionRoutes:

@@ -5,8 +5,10 @@ records a ``fathom_imports`` row and enqueues a ``fathom_import`` job. The worke
 (``run_import``):
 
 1. finds the meeting in the importer's Fathom list (title, times, invitees, transcript),
-2. asks Fathom to prepare the download (``POST /recordings/{id}/download``) and polls it
-   (``GET /recordings/{id}/downloads/{download_id}``) until a signed video URL is ready,
+2. asks Fathom to prepare the download (``POST /recordings/{id}/download``) and checks it
+   (``GET /recordings/{id}/downloads/{download_id}``) until a signed video URL is ready.
+   Story 13.21: between checks the job is back in the queue (``jobs.RescheduleJob``), so
+   waiting on Fathom never holds a worker,
 3. streams the MP4 into storage under the project owner's organization (no local file),
 4. creates the Source (``meeting``, ``pending``) with the transcript in our ``M:SS - Name``
    format, so it shows up in Ingestão ready for approval/extraction. Nothing is extracted
@@ -18,7 +20,6 @@ can be retried by the importer.
 """
 
 import logging
-import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -37,13 +38,15 @@ from app.services.access import INTERNAL, VISIBILITIES, acting_organization_id, 
 logger = logging.getLogger(__name__)
 
 JOB_TYPE = "fathom_import"
-MAX_ATTEMPTS = 5  # long meetings can take a while to be prepared by Fathom
-POLL_INTERVAL_SECONDS = 5.0
-POLL_BUDGET_SECONDS = 600.0  # then the job retries later (the download id is kept)
+MAX_ATTEMPTS = 5
+# Story 13.21: while Fathom prepares the video the job re-schedules itself (no attempt used) instead of
+# sleeping in the worker: checks again after 15 s, 30 s, then every 60 s, for up to ~10 minutes.
+RESCHEDULE_FIRST_SECONDS = 15.0
+RESCHEDULE_MAX_SECONDS = 60.0
+DOWNLOAD_BUDGET_SECONDS = 600.0  # then the job fails (the download id is kept for a retry)
 MAX_SCAN_PAGES = 30  # pages of the Fathom list searched for the recording
 SOURCE_LABEL = "Fathom"
 
-_sleep = time.sleep  # replaced in tests
 _video_get = None  # storage.put_stream_from_url http_get; None = httpx.stream (replaced in tests)
 
 
@@ -76,13 +79,9 @@ def start_import(db: Session, user, project: Project, recording_id: str, visibil
     existing = find_import(db, project.id, recording_id)
     if existing is not None:
         raise ImportExists(existing)
-    from app.services import fathom_previews  # local: fathom_previews imports this module
-
     imp = FathomImport(
         id=uuid.uuid4(), project_id=project.id, recording_id=recording_id, user_id=user.id,
         owner_organization_id=acting_organization_id(db, user, project), visibility=visibility,
-        # Story 13.15: a recent preview download is still valid, so the job skips requesting a new one
-        download_id=fathom_previews.reusable_download_id(db, user.id, recording_id),
     )
     db.add(imp)
     try:
@@ -142,6 +141,16 @@ def import_state(imp: FathomImport) -> str:
     if job is None or job.status in ("failed", "succeeded"):  # succeeded without a source: should not happen
         return "failed"
     return job.status  # queued (maybe waiting to retry) | running
+
+
+def preparing_since(imp: FathomImport) -> Optional[str]:
+    """Story 13.21: since when (ISO, UTC) the import waits on Fathom preparing its current download, or None."""
+    if import_state(imp) not in ("queued", "running"):
+        return None
+    wait = imp.job.payload or {}
+    if not imp.download_id or wait.get("download_id") != imp.download_id:
+        return None
+    return wait.get("waiting_since")
 
 
 # --------------------------------------------------------------------------- Fathom → our format
@@ -248,11 +257,15 @@ def meeting_summary(item: Dict[str, Any]) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- worker side
 
 
-def run_import(import_id: str, session_factory=None) -> None:
-    """Worker handler for ``fathom_import`` jobs."""
+def run_import(import_id: str, session_factory=None, wait: Optional[Dict[str, Any]] = None) -> None:
+    """Worker handler for ``fathom_import`` jobs.
+
+    ``wait`` is the job payload, where an earlier run left what it was waiting for (Story 13.21).
+    Raises ``jobs.RescheduleJob`` while Fathom is still preparing the video.
+    """
     db = (session_factory or SessionLocal)()
     try:
-        _run(db, uuid.UUID(str(import_id)))
+        _run(db, uuid.UUID(str(import_id)), wait or {})
     finally:
         db.close()
 
@@ -261,7 +274,7 @@ def _permanent(message: str) -> jobs.PermanentJobError:
     return jobs.PermanentJobError(message)
 
 
-def _run(db: Session, import_id: uuid.UUID) -> None:
+def _run(db: Session, import_id: uuid.UUID, wait: Dict[str, Any]) -> None:
     imp = db.get(FathomImport, import_id)
     if imp is None:
         raise _permanent("The import was removed")
@@ -277,8 +290,14 @@ def _run(db: Session, import_id: uuid.UUID) -> None:
 
     client = fathom.FathomClient(db, conn)
     try:
-        meeting = _find_meeting(client, imp.recording_id)
-        video_url = wait_for_download(db, client, imp)
+        # The recording must be in the importer's own list before a download is requested. A run that
+        # only checks a download already requested skips the list (Story 13.21: one call per check).
+        meeting = None if imp.download_id else _find_meeting(client, imp.recording_id)
+        video_url = _check_download(db, client, imp)
+        if video_url is None:
+            raise _wait_for_fathom(imp, wait)
+        meeting = meeting or _find_meeting(client, imp.recording_id)
+        meeting = {**meeting, "transcript": client.get_transcript(imp.recording_id)}
     except fathom.FathomReconnectRequired:
         raise _permanent("Fathom connection needs to be reconnected (Settings → Integrations)")
     except fathom.FathomAPIError as exc:
@@ -334,18 +353,18 @@ def _run(db: Session, import_id: uuid.UUID) -> None:
 
 
 def _find_meeting(client: fathom.FathomClient, recording_id: str) -> Dict[str, Any]:
-    """The meeting from the importer's own Fathom list, with its transcript.
+    """The meeting from the importer's own Fathom list (without its transcript).
 
     Only recordings the importer's Fathom account can see are found — a recording id of
-    somebody else's account fails here. The transcript comes from /recordings/{id}/transcript:
-    OAuth users may not include it in /meetings.
+    somebody else's account fails here. The transcript comes from /recordings/{id}/transcript
+    (the caller asks for it): OAuth users may not include it in /meetings.
     """
     cursor = None
     for _ in range(MAX_SCAN_PAGES):
         page = client.list_meetings(cursor=cursor)
         for item in page.items:
             if str(item.get("recording_id")) == recording_id:
-                return {**item, "transcript": client.get_transcript(recording_id)}
+                return item
         cursor = page.next_cursor
         if not cursor:
             break
@@ -359,10 +378,10 @@ def _video_url(status: Dict[str, Any]) -> Optional[str]:
     return video if isinstance(video, str) and video.startswith("https://") else None
 
 
-def wait_for_download(db: Session, client: fathom.FathomClient, imp) -> str:
-    """Signed video URL of a completed Fathom download (requests one if needed, then polls).
+def _check_download(db: Session, client: fathom.FathomClient, imp: FathomImport) -> Optional[str]:
+    """Signed video URL of the import's Fathom download, or None while Fathom is still preparing it.
 
-    ``imp`` only needs ``recording_id`` and ``download_id`` (Story 13.15 reuses this for previews).
+    Requests a download when the import has none. Checks once and never waits (Story 13.21).
     """
     status: Optional[Dict[str, Any]] = None
     if imp.download_id:
@@ -380,19 +399,38 @@ def wait_for_download(db: Session, client: fathom.FathomClient, imp) -> str:
         imp.download_id = str(download_id)
         db.commit()
 
-    deadline = time.monotonic() + POLL_BUDGET_SECONDS
-    while True:
-        state = status.get("status")
-        if state == "completed":
-            url = _video_url(status)
-            if not url:
-                raise _permanent("Fathom download completed without a video link")
-            return url
-        if state in ("failed", "expired"):
-            imp.download_id = None  # the next attempt requests a new download
-            db.commit()
-            raise RuntimeError(f"Fathom download {state}; will request a new one")
-        if time.monotonic() >= deadline:
-            raise RuntimeError("Fathom is still preparing the recording; will check again")
-        _sleep(POLL_INTERVAL_SECONDS)
-        status = client.download_status(imp.recording_id, imp.download_id)
+    state = status.get("status")
+    if state == "completed":
+        url = _video_url(status)
+        if not url:
+            raise _permanent("Fathom download completed without a video link")
+        return url
+    if state in ("failed", "expired"):
+        imp.download_id = None  # the next attempt requests a new download
+        db.commit()
+        raise RuntimeError(f"Fathom download {state}; will request a new one")
+    return None
+
+
+def _wait_for_fathom(imp: FathomImport, wait: Dict[str, Any], now: Optional[datetime] = None) -> Exception:
+    """What to raise while Fathom prepares the download (Story 13.21).
+
+    ``jobs.RescheduleJob`` with backoff (15 s, 30 s, then every 60 s), recording in the payload since
+    when this download is awaited; past ``DOWNLOAD_BUDGET_SECONDS`` a permanent failure. A new
+    download id (the previous one failed or expired) starts a new wait.
+    """
+    now = now or datetime.utcnow()
+    since = _parse_time(wait.get("waiting_since")) if wait.get("download_id") == imp.download_id else None
+    checks = int(wait.get("checks") or 0) if since else 0
+    since = since or now
+    if (now - since).total_seconds() >= DOWNLOAD_BUDGET_SECONDS:
+        return _permanent(
+            f"Fathom did not finish preparing the video within {round(DOWNLOAD_BUDGET_SECONDS / 60)} minutes. "
+            "Try again later."
+        )
+    delay = min(RESCHEDULE_FIRST_SECONDS * 2 ** checks, RESCHEDULE_MAX_SECONDS)
+    return jobs.RescheduleJob(
+        delay,
+        {"download_id": imp.download_id, "waiting_since": since.isoformat() + "Z", "checks": checks + 1},
+        reason="Fathom is still preparing the video",
+    )

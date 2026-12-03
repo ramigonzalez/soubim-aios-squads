@@ -2,18 +2,25 @@
 
 Claims jobs from the `jobs` table and runs their handler. Same codebase as the API,
 separate process (a second service on Railway, 13.8). Stops gracefully on SIGTERM/SIGINT
-after the current job.
+after the jobs in progress.
+
+Story 13.21: WORKER_CONCURRENCY lanes (threads, default 2) each claim and run one job at a
+time, so an import never waits behind a long extraction. Each lane has its own database
+sessions; the claim's FOR UPDATE SKIP LOCKED keeps two lanes (or two workers) off the same job.
+A handler that waits on something outside raises jobs.RescheduleJob instead of sleeping.
 """
 
 import logging
 import os
 import signal
 import socket
+import threading
 import time
-from typing import Callable, Dict
+from typing import Callable, Dict, Optional
 
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database.models import Source
 from app.services import candidate_preview as _candidate_preview  # noqa: F401  Promem revamp G2: queues a preview for each new pending source
 from app.database.session import SessionLocal
@@ -39,10 +46,13 @@ def handle_process_source(payload: dict) -> None:
 
 
 def handle_fathom_import(payload: dict) -> None:
-    """Download a picked Fathom recording into storage and create its meeting (Story 13.4)."""
+    """Download a picked Fathom recording into storage and create its meeting (Story 13.4).
+
+    Story 13.21: while Fathom prepares the video, raises jobs.RescheduleJob (the payload keeps the wait).
+    """
     from app.services.fathom_import import run_import
 
-    run_import(payload["import_id"])
+    run_import(payload["import_id"], wait=payload)
 
 
 def handle_thumbnail(payload: dict) -> None:
@@ -54,13 +64,6 @@ def handle_thumbnail(payload: dict) -> None:
         thumbnails.generate(db, payload["source_id"])
     finally:
         db.close()
-
-
-def handle_fathom_preview(payload: dict) -> None:
-    """Make the preview JPEG of a not-yet-imported Fathom meeting (Story 13.15). Never touches a Source."""
-    from app.services import fathom_previews
-
-    fathom_previews.run(payload["preview_id"])
 
 
 def handle_preview_candidates(payload: dict) -> None:
@@ -80,7 +83,6 @@ HANDLERS: Dict[str, Callable[[dict], None]] = {
     "process_source": handle_process_source,
     "fathom_import": handle_fathom_import,
     "thumbnail": handle_thumbnail,  # Story 13.12
-    "fathom_preview": handle_fathom_preview,  # Story 13.15
     "preview_candidates": handle_preview_candidates,  # Promem revamp G2
     "transcribe": _not_implemented("14.1"),
 }
@@ -110,6 +112,11 @@ def run_once(worker_id: str, session_factory=SessionLocal) -> bool:
             if handler is None:
                 raise jobs.PermanentJobError(f"Unknown job type: {job.type}")
             handler(job.payload or {})
+        except jobs.RescheduleJob as r:  # Story 13.21: waiting on something outside — not a failure
+            db.rollback()
+            jobs.reschedule(db, job, r.delay_seconds, r.payload)
+            logger.info(f"Job {job.id} rescheduled in {r.delay_seconds:g} s: {r}")
+            return True
         except Exception as e:  # noqa: BLE001 — every failure is recorded on the job
             db.rollback()
             error = str(e) or e.__class__.__name__
@@ -125,36 +132,62 @@ def run_once(worker_id: str, session_factory=SessionLocal) -> bool:
         db.close()
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    worker_id = f"{socket.gethostname()}:{os.getpid()}"
-    stopping = {"flag": False}
-
-    def stop(signum, _frame):
-        logger.info(f"Signal {signum} received — finishing the current job, then stopping")
-        stopping["flag"] = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
-    logger.info(f"Worker {worker_id} started (handlers: {', '.join(HANDLERS)})")
-
-    last_stale_check = 0.0
-    while not stopping["flag"]:
-        if time.monotonic() - last_stale_check > STALE_CHECK_SECONDS:
-            db = SessionLocal()
-            try:
-                jobs.requeue_stale(db)
-            finally:
-                db.close()
-            last_stale_check = time.monotonic()
+def _lane(worker_id: str, stop: threading.Event, session_factory) -> None:
+    """One lane: claim and run jobs one at a time until ``stop`` is set (finishes the job in hand)."""
+    while not stop.is_set():
         try:
-            worked = run_once(worker_id)
+            worked = run_once(worker_id, session_factory)
         except Exception:  # noqa: BLE001 — keep the worker alive (e.g. database briefly unavailable)
             logger.exception("Worker loop error")
             worked = False
         if not worked:
-            time.sleep(POLL_SECONDS)
+            stop.wait(POLL_SECONDS)
+
+
+def run_worker(stop: threading.Event, concurrency: Optional[int] = None, session_factory=SessionLocal,
+               worker_id: Optional[str] = None) -> None:
+    """Run ``concurrency`` lanes until ``stop`` is set, then wait for the jobs in progress (Story 13.21).
+
+    Threads fit: handlers are blocking I/O (HTTP, database, ffmpeg) and each lane uses its own sessions.
+    """
+    concurrency = max(1, concurrency or settings.worker_concurrency)
+    base_id = worker_id or f"{socket.gethostname()}:{os.getpid()}"
+    lanes = [
+        threading.Thread(target=_lane, args=(f"{base_id}:{n}", stop, session_factory), name=f"worker-lane-{n}")
+        for n in range(1, concurrency + 1)
+    ]
+    for lane in lanes:
+        lane.start()
+    logger.info(f"Worker {base_id} started with {concurrency} lane(s) (handlers: {', '.join(HANDLERS)})")
+
+    last_stale_check = 0.0
+    while not stop.is_set():
+        if time.monotonic() - last_stale_check > STALE_CHECK_SECONDS:
+            db = session_factory()
+            try:
+                jobs.requeue_stale(db)
+            except Exception:  # noqa: BLE001 — try again at the next check
+                logger.exception("Stale job check failed")
+            finally:
+                db.close()
+            last_stale_check = time.monotonic()
+        stop.wait(1.0)
+    for lane in lanes:
+        lane.join()  # each lane finishes the job in hand
     logger.info("Worker stopped")
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s [%(threadName)s] %(message)s")
+    stop = threading.Event()
+
+    def on_signal(signum, _frame):
+        logger.info(f"Signal {signum} received — finishing the jobs in progress, then stopping")
+        stop.set()
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
+    run_worker(stop)
 
 
 if __name__ == "__main__":

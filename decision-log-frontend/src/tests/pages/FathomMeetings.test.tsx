@@ -15,15 +15,13 @@ vi.mock('../../services/integrationsService', () => ({
     getFathomImportProjects: vi.fn(),
     importFathomMeeting: vi.fn(),
     retryFathomImport: vi.fn(),
-    requestFathomPreview: vi.fn(),
-    getFathomPreviews: vi.fn(),
     listFathomUnassigned: vi.fn().mockResolvedValue([]),
   },
 }))
 
 type Mocked = ReturnType<typeof vi.fn>
 const service = integrationsService as unknown as Record<
-  'getFathomStatus' | 'listFathomMeetings' | 'getFathomImportProjects' | 'importFathomMeeting' | 'retryFathomImport' | 'requestFathomPreview' | 'getFathomPreviews',
+  'getFathomStatus' | 'listFathomMeetings' | 'getFathomImportProjects' | 'importFathomMeeting' | 'retryFathomImport',
   Mocked
 >
 
@@ -293,92 +291,60 @@ describe('FathomMeetings (Story 13.4)', () => {
     expect(await screen.findByText('No meetings found in your Fathom account.')).toBeInTheDocument()
   })
 
-  describe('on-demand previews (Story 13.15)', () => {
+  describe('Fathom preparing the video (Story 13.21)', () => {
     afterEach(() => vi.useRealTimers())
 
-    it('offers "Generate preview" on a not-imported meeting only, and shows a spinner after the click', async () => {
-      service.listFathomMeetings.mockResolvedValue({
-        items: [meeting(), meeting({ recording_id: '456', title: 'Importada', imports: [anImport()] })],
-        next_cursor: null,
-      })
-      service.requestFathomPreview.mockResolvedValue({ status: 'queued', url: null })
-      service.getFathomPreviews.mockResolvedValue({ '123': { status: 'queued', url: null } })
-      renderPage()
-      expect(await screen.findAllByRole('button', { name: /^Generate preview/ })).toHaveLength(1)
-
-      await userEvent.click(screen.getByRole('button', { name: 'Generate preview: Coordenação Edifício Aurora' }))
-
-      expect(service.requestFathomPreview).toHaveBeenCalledWith('123')
-      expect(await screen.findByText('Generating preview… (~1 min)')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Generate preview/ })).not.toBeInTheDocument()
+    const waiting = (since: string) => meeting({
+      imports: [anImport({
+        state: 'queued', source_id: null, source_status: null, preparing_since: since,
+        job: { status: 'queued', attempts: 0, max_attempts: 5, run_after: null, last_error: null },
+      })],
     })
 
-    it('polls every 10 s and shows the image when ready', async () => {
-      service.listFathomMeetings.mockResolvedValue({
-        items: [meeting({ preview: { status: 'processing', url: null } })],
-        next_cursor: null,
-      })
-      service.getFathomPreviews
-        .mockResolvedValueOnce({ '123': { status: 'processing', url: null } })
-        .mockResolvedValue({ '123': { status: 'ready', url: 'https://storage.test/p.jpg' } })
-      vi.useFakeTimers({ toFake: ['setInterval'] })
+    it('shows "Fathom preparing the video…" with the elapsed time, ticking every second', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval'] })
+      vi.setSystemTime(new Date('2026-12-03T12:01:05Z'))
+      service.listFathomMeetings.mockResolvedValue({ items: [waiting('2026-12-03T12:00:00Z')], next_cursor: null })
       renderPage()
-      expect(await screen.findByText('Generating preview… (~1 min)')).toBeInTheDocument()
-      expect(service.getFathomPreviews).toHaveBeenCalledTimes(1)
+      expect(await screen.findByText('Importing into Edifício Aurora')).toBeInTheDocument()
+      expect(screen.getByText('Fathom preparing the video…')).toBeInTheDocument()
+      expect(screen.getByText('1:05')).toBeInTheDocument()
+      expect(screen.queryByText('Queued')).not.toBeInTheDocument() // replaces the worker badge
 
-      await vi.advanceTimersByTimeAsync(10_000)
-
-      const img = await screen.findByRole('img', { name: 'Preview of Coordenação Edifício Aurora' })
-      expect(img).toHaveAttribute('src', 'https://storage.test/p.jpg')
-      expect(img).toHaveAttribute('loading', 'lazy')
-      expect(screen.queryByText('Generating preview… (~1 min)')).not.toBeInTheDocument()
-      expect(service.getFathomPreviews).toHaveBeenCalledWith(['123'])
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(screen.getByText('1:07')).toBeInTheDocument()
     })
 
-    it('shows the image of a ready preview from the list, without polling', async () => {
+    it('an import that is not waiting on Fathom keeps the worker badge', async () => {
       service.listFathomMeetings.mockResolvedValue({
-        items: [meeting({ preview: { status: 'ready', url: 'https://storage.test/p.jpg' } })],
+        items: [meeting({ imports: [anImport({ state: 'running', source_id: null, source_status: null, preparing_since: null,
+          job: { status: 'running', attempts: 1, max_attempts: 5, run_after: null, last_error: null } })] })],
         next_cursor: null,
       })
       renderPage()
-      expect(await screen.findByRole('img', { name: 'Preview of Coordenação Edifício Aurora' })).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Generate preview/ })).not.toBeInTheDocument()
-      expect(service.getFathomPreviews).not.toHaveBeenCalled()
+      expect(await screen.findByText('Processing')).toBeInTheDocument()
+      expect(screen.queryByText('Fathom preparing the video…')).not.toBeInTheDocument()
     })
 
-    it('a failed preview offers "Try again"', async () => {
-      service.listFathomMeetings.mockResolvedValue({
-        items: [meeting({ preview: { status: 'failed', url: null } })],
-        next_cursor: null,
-      })
-      service.requestFathomPreview.mockResolvedValue({ status: 'queued', url: null })
-      service.getFathomPreviews.mockResolvedValue({ '123': { status: 'queued', url: null } })
-      renderPage()
-      expect(await screen.findByText('The preview could not be generated.')).toBeInTheDocument()
-      await userEvent.click(screen.getByRole('button', { name: 'Try again: Coordenação Edifício Aurora' }))
-      expect(service.requestFathomPreview).toHaveBeenCalledWith('123')
-      expect(await screen.findByText('Generating preview… (~1 min)')).toBeInTheDocument()
-    })
-
-    it('answers a 429 with a friendly message and keeps the button', async () => {
-      service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
-      service.requestFathomPreview.mockRejectedValue({ response: { status: 429 } })
-      renderPage()
-      await userEvent.click(await screen.findByRole('button', { name: /^Generate preview/ }))
-      expect(await screen.findByRole('alert')).toHaveTextContent('You already have 3 previews being generated')
-      expect(screen.getByRole('button', { name: /^Generate preview/ })).toBeInTheDocument()
-    })
-
-    it('labels the preview controls in pt-BR', async () => {
+    it('labels it in pt-BR', async () => {
       await i18n.changeLanguage('pt-BR')
       try {
-        service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
+        service.listFathomMeetings.mockResolvedValue({ items: [waiting(new Date().toISOString())], next_cursor: null })
         renderPage()
-        expect(await screen.findByRole('button', { name: /^Gerar prévia/ })).toBeInTheDocument()
+        expect(await screen.findByText('Fathom preparando o vídeo…')).toBeInTheDocument()
       } finally {
         await i18n.changeLanguage('en')
       }
     })
+  })
+
+  it('has no "Generate preview" control: title, invitees and duration are enough to choose (Story 13.21)', async () => {
+    service.listFathomMeetings.mockResolvedValue({ items: [meeting()], next_cursor: null })
+    renderPage()
+    expect(await screen.findByText('Coordenação Edifício Aurora')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /preview/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/preview/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Import: Coordenação Edifício Aurora' })).toBeInTheDocument()
   })
 
   describe('in Portuguese', () => {

@@ -1,6 +1,6 @@
 """Application configuration using Pydantic Settings."""
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 from typing import Optional, List, Dict
 
@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     google_redirect_uri: Optional[str] = None  # {API}/api/auth/google/callback, registered in the OAuth client
     invitation_expire_days: int = 7  # Story 12.5: how long an invitation link works
     frontend_url: str = "http://localhost:5173"  # where the OAuth callback sends the browser back
+
+    # --- Background worker (Story 13.21) ---
+    # Jobs run at the same time in one worker process (`python -m app.worker`), so an import never
+    # waits behind a long extraction. Each needs a database connection; keep it small.
+    worker_concurrency: int = Field(default=2, ge=1, le=16)
 
     # --- Rate limiting (Story 13.11) ---
     rate_limit_enabled: bool = True

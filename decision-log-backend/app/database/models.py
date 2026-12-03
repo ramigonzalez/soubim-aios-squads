@@ -706,6 +706,9 @@ class FathomImport(Base):
 class FathomPreview(Base):
     """On-demand preview thumbnail of a Fathom meeting that is not imported (Story 13.15).
 
+    Story 13.21 removed the feature; the table and the stored images (``previews/user/...``) stay
+    until their cleanup (13.21 phase 2). Nothing writes or reads them anymore.
+
     Private to the user (the Fathom list is per account): unique on ``(user_id, recording_id)``.
     The ``fathom_preview`` worker job asks Fathom for the video download, lets ffmpeg read one
     frame from the signed URL and stores only the JPEG at ``thumbnail_key``. The video is never stored.
