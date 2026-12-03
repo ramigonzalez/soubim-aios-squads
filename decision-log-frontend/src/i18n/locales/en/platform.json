@@ -107,7 +107,7 @@
   },
   "health": {
     "title": "AI and processing",
-    "subtitle": "AI provider credit and meetings that failed in the last 2 weeks, with the real reason. Customers only see the message meant for them.",
+    "subtitle": "AI provider credit, extraction cost and meetings that failed in the last 2 weeks, with the real reason. Customers only see the message meant for them. Meeting titles appear, never the transcript.",
     "credit": "OpenRouter credit",
     "creditScope": {
       "account": "account balance",
@@ -133,5 +133,47 @@
     "tokens": "Input {{input}} · output {{output}} tokens · stop: {{stop}}",
     "outputHead": "Start of the answer",
     "outputTail": "End of the answer"
+  },
+  "costs": {
+    "title": "Extractions and cost",
+    "windowLabel": "Totals period",
+    "window7": "7 days",
+    "window30": "30 days",
+    "totalsLabel": "Extraction totals for the period",
+    "extractions": "Extractions",
+    "meetingsNote_one": "{{count}} meeting",
+    "meetingsNote_other": "{{count}} meetings",
+    "failedNote_one": "{{count}} failed",
+    "failedNote_other": "{{count}} failed",
+    "total": "Total cost",
+    "estimatedNote_one": "includes {{count}} estimated cost",
+    "estimatedNote_other": "includes {{count}} estimated costs",
+    "average": "Average cost per meeting",
+    "escalated": "Needed a 2nd call",
+    "escalatedNote_one": "{{count}} extraction cut off and redone with a higher limit",
+    "escalatedNote_other": "{{count}} extractions cut off and redone with a higher limit",
+    "error": "Could not load the extractions.",
+    "empty": "No extractions in the last 30 days.",
+    "tableCaption": "Recent extractions with duration, model calls, tokens, cost and result",
+    "columns": {
+      "date": "Date",
+      "meeting": "Meeting",
+      "model": "Model",
+      "duration": "Duration",
+      "calls": "Calls",
+      "tokensHeader": "Tokens",
+      "cost": "Cost",
+      "result": "Result"
+    },
+    "tokens": "in {{input}} · out {{output}} · thinking {{thinking}}",
+    "source": {
+      "actual": "actual (OpenRouter)",
+      "estimated": "estimated"
+    },
+    "costUnknown": "cost unknown",
+    "completed": "Completed",
+    "failed": "Failed",
+    "untitled": "Untitled",
+    "note": "Actual cost when the provider reports it; otherwise estimated from the price table. A cut-off answer is billed and counts in the cost. Thinking = output minus the JSON estimated from the text length."
   }
 }

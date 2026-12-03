@@ -226,6 +226,11 @@ describe('Story 13.19 · notifications', () => {
   })
 })
 
+const EMPTY_TOTALS = {
+  extractions: 0, meetings: 0, failed: 0, total_cost_usd: 0, avg_cost_per_meeting_usd: null,
+  escalated: 0, escalated_share: null, estimated_runs: 0, unknown_cost_runs: 0,
+}
+
 describe('Story 13.20 · IA e processamento (platform page)', () => {
   usePortuguese()
   beforeEach(() => vi.clearAllMocks())
@@ -234,6 +239,7 @@ describe('Story 13.20 · IA e processamento (platform page)', () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/platform/llm-credits') return Promise.resolve({ data: credit })
       if (url === '/platform/processing-failures') return Promise.resolve({ data: { failures } })
+      if (url === '/platform/extraction-metrics') return Promise.resolve({ data: { runs: [], totals: { '7d': EMPTY_TOTALS, '30d': EMPTY_TOTALS } } })  // Story 13.23
       throw new Error(`unexpected GET ${url}`)
     })
   }

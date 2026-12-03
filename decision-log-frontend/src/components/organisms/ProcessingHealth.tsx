@@ -3,10 +3,12 @@
  * left (warning below US$ 5), an alert for failures only the operator can fix (AI credit, key), and
  * the failures of the last two weeks with the real reason code, the raw error and the evidence of a
  * failed extraction. Customers only ever see the plain-language message.
+ * Story 13.23: Extrações e custo (duration, model calls, tokens and cost of recent extractions, 7 / 30-day totals).
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Banner, Button, EmptyState, ErrorState, Icons, SkeletonRows } from '../../design-system'
+import { ExtractionCosts } from './ExtractionCosts'
 import { useLlmCredit, useProcessingFailures, type LlmCredit, type ProcessingFailure } from '../../hooks/usePlatform'
 import { formatDayTime } from '../../lib/format'
 
@@ -100,6 +102,8 @@ export function ProcessingHealth() {
           <Credit credit={credit.data} />
         )}
       </div>
+
+      <ExtractionCosts />
 
       {alerts > 0 && <Banner tone="danger">{t('health.alerts', { count: alerts })}</Banner>}
 

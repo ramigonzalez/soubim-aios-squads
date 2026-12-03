@@ -3,11 +3,14 @@
  * active one (rollback, confirmed in a Dialog) or extract again (Story 13.7). Shown on the
  * meeting viewer under "Versões da extração", on the Promem design system.
  * Readers see the list; the actions appear only when the API says the user can manage.
+ * Story 13.23: each version shows how long it took and what it cost (real when the provider
+ * returned it); a failed extraction is listed for its cost and cannot be used.
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Banner, Button, Dialog, Icons, SkeletonRows } from '../../design-system'
 import { useActivateExtractionRun, useExtractionRuns, useReExtract } from '../../hooks/useExtractionRuns'
+import { formatClock } from '../../lib/format'
 
 function formatDateTime(value: string | null, locale: string): string {
   if (!value) return '—'
@@ -102,7 +105,20 @@ export default function ExtractionVersions({ sourceId }: { sourceId: string }) {
                       {t('versions.tokens', { input: run.input_tokens, output: run.output_tokens })}
                     </span>
                   )}
-                  {run.estimated_cost_usd != null ? (
+                  {run.duration_seconds != null && (
+                    <span className="font-mono text-mono-sm text-ink-3">
+                      {t('versions.duration', { duration: formatClock(run.duration_seconds) })}
+                    </span>
+                  )}
+                  {(run.model_calls ?? 0) > 1 && (
+                    <span className="text-caption text-ink-2">{t('versions.escalated', { count: run.model_calls ?? 0 })}</span>
+                  )}
+                  {run.cost_usd != null ? (
+                    // Story 13.23: the real cost when the provider returned it, else the estimate
+                    <span className="font-mono text-mono-sm text-ink-3">
+                      {t(run.cost_source === 'actual' ? 'versions.costActual' : 'versions.cost', { cost: run.cost_usd.toFixed(4) })}
+                    </span>
+                  ) : run.estimated_cost_usd != null ? (
                     <span className="font-mono text-mono-sm text-ink-3">
                       {t('versions.cost', { cost: (run.estimated_cost_usd as number).toFixed(4) })}
                     </span>
@@ -111,7 +127,13 @@ export default function ExtractionVersions({ sourceId }: { sourceId: string }) {
                     run.input_tokens != null &&
                     run.output_tokens != null && <span className="text-caption text-ink-3">{t('versions.costUnknown')}</span>
                   )}
-                  {data.can_manage && !run.is_active && (
+                  {run.status === 'failed' && (
+                    // Story 13.23: kept for its cost; it has no items and cannot be used
+                    <Badge tone="danger" className="ml-auto">
+                      {t('versions.failed')}
+                    </Badge>
+                  )}
+                  {data.can_manage && !run.is_active && run.status !== 'failed' && (
                     <Button
                       size="sm"
                       variant="link"

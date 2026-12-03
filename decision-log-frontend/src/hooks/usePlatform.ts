@@ -124,3 +124,63 @@ export function useProcessingFailures() {
     { retry: false, staleTime: 30_000 }
   )
 }
+
+// ─── Story 13.23: extraction run metrics ────────────────────────────────────
+
+export type CostSource = 'actual' | 'estimated'
+
+/** Duration, calls and cost of an extraction run (Versões list and the platform page). */
+export interface RunMetrics {
+  started_at?: string | null
+  finished_at?: string | null
+  duration_seconds?: number | null
+  /** 1, or 2 when a cut-off answer was retried at the higher cap */
+  model_calls?: number | null
+  /** Output tokens minus the estimated JSON tokens */
+  thinking_tokens?: number | null
+  /** Real cost from the provider when available, else the MODEL_PRICING estimate */
+  cost_usd?: number | null
+  cost_source?: CostSource | null
+  failure_reason?: string | null
+}
+
+export interface PlatformExtractionRun extends RunMetrics {
+  id: string
+  source_id: string
+  created_at: string | null
+  meeting_title: string | null
+  source_type: string | null
+  project: string | null
+  organization: string | null
+  model: string | null
+  version: number
+  status: string
+  input_tokens: number | null
+  output_tokens: number | null
+}
+
+export interface ExtractionTotals {
+  extractions: number
+  meetings: number
+  failed: number
+  total_cost_usd: number
+  avg_cost_per_meeting_usd: number | null
+  escalated: number
+  /** 0–1: share of extractions that needed the second call */
+  escalated_share: number | null
+  estimated_runs: number
+  unknown_cost_runs: number
+}
+
+export interface ExtractionMetricsResponse {
+  runs: PlatformExtractionRun[]
+  totals: { '7d': ExtractionTotals; '30d': ExtractionTotals }
+}
+
+export function useExtractionMetrics() {
+  return useQuery<ExtractionMetricsResponse, Error>(
+    'platformExtractionMetrics',
+    async () => (await api.get<ExtractionMetricsResponse>('/platform/extraction-metrics')).data,
+    { retry: false, staleTime: 30_000 }
+  )
+}
