@@ -122,10 +122,11 @@
   },
   "panel": {
     "title": "Detalhe do item",
-    "previous": "Item anterior (↑)",
-    "next": "Próximo item (↓)",
+    "previous": "Item anterior (↑ ou K)",
+    "next": "Próximo item (↓ ou J)",
     "close": "Fechar (Esc)",
     "who": "Quem",
+    "whoDecided": "Quem decidiu",
     "owner": "Responsável",
     "origin": "Origem",
     "recording": "Na gravação",
@@ -188,7 +189,11 @@
         "owner": "Responsável",
         "due": "Prazo"
       },
-      "statementRequired": "A descrição não pode ficar vazia."
+      "statementRequired": "A descrição não pode ficar vazia.",
+      "moreDetails": "Mais detalhes",
+      "lessDetails": "Menos detalhes",
+      "allReviewedMeeting": "Todos os itens desta reunião foram revisados",
+      "allReviewedSource": "Todos os itens desta fonte foram revisados"
     },
     "back": "Voltar",
     "copyLink": "Copiar link do item",

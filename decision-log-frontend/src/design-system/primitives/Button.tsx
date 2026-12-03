@@ -44,7 +44,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {loading ? <Spinner /> : icon}
       {children}
       {shortcut && (
-        <kbd className={cn('font-mono text-mono-sm', variant === 'primary' ? 'text-on-dark opacity-[.55]' : 'text-ink-4')}>{shortcut}</kbd>
+        // a visual hint: the accessible name stays the label (pass aria-keyshortcuts for assistive tech)
+        <kbd aria-hidden className={cn('font-mono text-mono-sm', variant === 'primary' ? 'text-on-dark opacity-[.55]' : 'text-ink-4')}>{shortcut}</kbd>
       )}
     </>
   )

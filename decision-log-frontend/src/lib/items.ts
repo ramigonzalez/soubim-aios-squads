@@ -77,6 +77,22 @@ export function byDateDesc(a: ProjectItem, b: ProjectItem): number {
   return itemDate(b).localeCompare(itemDate(a)) || b.created_at.localeCompare(a.created_at)
 }
 
+/**
+ * Story 13.24 auto-advance: the next pending item of the same source as `current`, in the
+ * panel's order (`order` = ids as the list shows them), wrapping to the start. Null when none is left.
+ */
+export function nextPendingId(order: string[], items: ProjectItem[], current: ProjectItem): string | null {
+  const byId = new Map(items.map((i) => [i.id, i]))
+  const sourceId = current.source?.id ?? null
+  const start = order.indexOf(current.id)
+  const ordered = start < 0 ? order : [...order.slice(start + 1), ...order.slice(0, start)]
+  const next = ordered.find((id) => {
+    const other = byId.get(id)
+    return !!other && other.id !== current.id && other.review_status === 'pending' && (other.source?.id ?? null) === sourceId
+  })
+  return next ?? null
+}
+
 export interface ExcerptLine {
   time?: string
   speaker?: string

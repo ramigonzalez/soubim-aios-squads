@@ -122,10 +122,11 @@
   },
   "panel": {
     "title": "Item detail",
-    "previous": "Previous item (↑)",
-    "next": "Next item (↓)",
+    "previous": "Previous item (↑ or K)",
+    "next": "Next item (↓ or J)",
     "close": "Close (Esc)",
     "who": "Who",
+    "whoDecided": "Who decided",
     "owner": "Owner",
     "origin": "Origin",
     "recording": "In the recording",
@@ -188,7 +189,11 @@
         "owner": "Owner",
         "due": "Due"
       },
-      "statementRequired": "The description can't be empty."
+      "statementRequired": "The description can't be empty.",
+      "moreDetails": "More details",
+      "lessDetails": "Fewer details",
+      "allReviewedMeeting": "All items from this meeting have been reviewed",
+      "allReviewedSource": "All items from this source have been reviewed"
     },
     "back": "Back",
     "copyLink": "Copy item link",
