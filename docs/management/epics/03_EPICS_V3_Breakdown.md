@@ -165,6 +165,8 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 | 13.21 | Non-blocking Fathom Downloads; Remove "Gerar prévia" | M | Medium | Draft |
 | 13.22 | Meeting Viewer Fixes: Video, Item Panel, Summary, Review Wording | S | High | Draft |
 | 13.23 | Dynamic Output Cap, One Escalation Retry, and Run Metrics for Admins | S | High | Draft |
+| 13.24 | Second Opinion on Extracted Items (JEV) and Review by Exception | M | High | Draft |
+| 13.25 | Item Type Tie-Break Rules (validated by Gabi) | XS | High | Draft |
 
 ### Agent Assignment
 
