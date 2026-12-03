@@ -7,8 +7,17 @@ export interface SourceJob {
   attempts: number
   max_attempts: number
   run_after: string | null
+  /** Story 13.19: when the running attempt started (UTC, "Processando… 2:15") */
+  started_at?: string | null
+  /** Raw error: platform operators only (null for everyone else) */
   last_error: string | null
 }
+
+/**
+ * Story 13.19: the message a customer sees for a failed source, picked by who can fix the failure.
+ * Platform problems (credits, key, provider down, unknown) are all `generic`.
+ */
+export type SourceFailure = 'empty_transcript' | 'output_cut_off' | 'fathom_disconnected' | 'generic'
 
 export interface BaseSource {
   id: string
@@ -23,7 +32,12 @@ export interface BaseSource {
   approved_at: string | null
   rejected_by_name: string | null
   rejected_at: string | null
+  /** Raw error: platform operators only (null for everyone else) */
   extraction_error: string | null
+  /** Story 13.19: customer message key of a failed source */
+  failure?: SourceFailure | null
+  /** Story 13.19: internal reason code, platform operators only */
+  failure_reason?: string | null
   extracted_item_count: number
   job?: SourceJob | null
   /** Story 12.7: the user may approve / reject / retry this source (owning organization's owner/admin/reviewer) */
@@ -38,6 +52,8 @@ export interface BaseSource {
   duration_minutes?: number | null
   candidates?: SourceCandidate[] | null
   candidates_ready?: boolean
+  /** Story 13.19: the AI preview failed or took more than 10 minutes ("Prévia indisponível") */
+  candidates_unavailable?: boolean
   created_by_name?: string | null
 }
 

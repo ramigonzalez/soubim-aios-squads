@@ -101,6 +101,11 @@
     "milestone": "{{who}} marcou como marco",
     "milestoneSomeone": "Marcado como marco",
     "unread": "Não lida",
-    "window": "Últimos 14 dias"
+    "window": "Últimos 14 dias",
+    "processedMeeting_one": "Reunião processada: {{count}} item",
+    "processedMeeting_other": "Reunião processada: {{count}} itens",
+    "processedSource_one": "Processada: {{count}} item · {{type}}",
+    "processedSource_other": "Processada: {{count}} itens · {{type}}",
+    "failed": "Falha ao processar: {{message}}"
   }
 }

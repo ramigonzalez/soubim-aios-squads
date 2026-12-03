@@ -28,13 +28,15 @@ const EMAIL = { ...base, id: 'e1', project_id: 'p2', project_name: 'Commercial P
 const PARKED = { id: 'f9', recording_id: 'r9', title: 'Semanal sem projeto', started_at: '2026-03-02T09:00:00', reason: 'no_match', received_at: '2026-03-02T09:30:00' }
 
 function mockApi() {
-  // decided sources leave the pending list until undone, like the backend
-  const decided = new Set<string>()
+  // like the backend (13.19): rejected sources leave the list until undone, approved ones stay "Na fila"
+  const decided = new Map<string, 'approved' | 'rejected'>()
   api.get.mockImplementation((url: string) => {
     const data = (() => {
       if (url === '/ingestion') {
-        const sources = [MEETING, EMAIL].filter((s) => !decided.has(s.id))
-        return { sources, total: sources.length, pending_count: sources.length }
+        const sources = [MEETING, EMAIL]
+          .filter((s) => decided.get(s.id) !== 'rejected')
+          .map((s) => (decided.get(s.id) === 'approved' ? { ...s, status: 'approved', job: { status: 'queued', attempts: 0, max_attempts: 3, run_after: null, last_error: null } } : s))
+        return { sources, total: sources.length, pending_count: sources.filter((s) => s.status === 'pending').length }
       }
       if (url === '/ingestion/history') return { sources: [{ ...MEETING, id: 'h1', status: 'processed', approved_by_name: 'Gabriela', approved_at: '2026-03-02T10:00:00', extracted_item_count: 4 }], total: 1 }
       if (url === '/integrations/fathom/unassigned') return [PARKED]
@@ -45,16 +47,16 @@ function mockApi() {
     })()
     return Promise.resolve({ data })
   })
-  api.patch.mockImplementation((url: string) => {
-    decided.add(url.split('/').pop()!)
+  api.patch.mockImplementation((url: string, body: { ingestion_status: 'approved' | 'rejected' }) => {
+    decided.set(url.split('/').pop()!, body.ingestion_status)
     return Promise.resolve({ data: {} })
   })
-  api.post.mockImplementation((url: string, body: { source_ids?: string[] }) => {
+  api.post.mockImplementation((url: string, body: { source_ids?: string[]; action?: 'approve' | 'reject' }) => {
     if (url === '/ingestion/undo') {
       body.source_ids?.forEach((id) => decided.delete(id))
       return Promise.resolve({ data: { undone: body.source_ids, too_late: [] } })
     }
-    body.source_ids?.forEach((id) => decided.add(id))
+    body.source_ids?.forEach((id) => decided.set(id, body.action === 'reject' ? 'rejected' : 'approved'))
     return Promise.resolve({ data: { updated: body.source_ids?.length ?? 0 } })
   })
 }
@@ -112,7 +114,10 @@ describe('Phase 3d · Ingestão', () => {
     await user.keyboard('a')
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/ingestion/m1', { ingestion_status: 'approved' }))
     expect(await screen.findByText('Aprovado · a IA está extraindo os itens')).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /Revisão do pódio com o cliente/ })).not.toBeInTheDocument()
+    // Story 13.19: the approved row stays, queued for processing, and can no longer be selected
+    const row = screen.getByRole('option', { name: /Revisão do pódio com o cliente/ })
+    expect(within(row).getByText('Na fila')).toBeInTheDocument()
+    expect(within(row).queryByRole('checkbox')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Desfazer' }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/ingestion/undo', { source_ids: ['m1'] }))
   })
@@ -124,6 +129,13 @@ describe('Phase 3d · Ingestão', () => {
     await user.keyboard('r')
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/ingestion/e1', { ingestion_status: 'rejected' }))
     expect(await screen.findByText('Recusado · não entra no projeto')).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Prazo do granito/ })).not.toBeInTheDocument()
+  })
+
+  it('asks the backend for the whole inbox: pending, in progress and failed (13.19)', async () => {
+    renderInbox()
+    await screen.findByRole('option', { name: /Prazo do granito/ })
+    expect(api.get).toHaveBeenCalledWith('/ingestion', { params: { ingestion_status: 'inbox', limit: 200 } })
   })
 
   it('approves into the project the reviewer chose', async () => {

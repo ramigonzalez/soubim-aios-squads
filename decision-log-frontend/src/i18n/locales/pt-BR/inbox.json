@@ -69,8 +69,12 @@
     "footnote": "Aprovar extrai os itens para o projeto · Recusar descarta a fonte",
     "discard": "Descartar",
     "import": "Importar",
-    "failed": "A extração falhou: {{error}}",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "failedTitle": "A extração falhou.",
+    "operatorCode": "Código para a operação: {{code}}",
+    "reconnectFathom": "Reconectar Fathom",
+    "processingHint": "A IA está extraindo os itens. Uma reunião longa leva de 3 a 8 minutos; você pode sair desta tela.",
+    "candidatesUnavailable": "Prévia indisponível. Você ainda pode aprovar: os itens são extraídos depois da aprovação."
   },
   "flags": {
     "external_one": "{{count}} participante externo ({{names}}). Os itens ficam visíveis só para a equipe, a menos que entrem nos marcos compartilhados.",
@@ -128,7 +132,8 @@
     "imported": "Importado · a IA está extraindo os itens",
     "discarded": "Descartado",
     "retrying": "Extração reiniciada",
-    "deleted": "Fonte excluída"
+    "deleted": "Fonte excluída",
+    "retryError": "Não foi possível reiniciar a extração. Tente de novo."
   },
   "empty": {
     "title": "Caixa de ingestão em dia",
@@ -151,5 +156,18 @@
     "openInbox": "Abrir na Ingestão",
     "error": "Não foi possível carregar as aprovações",
     "noAccess": "Só revisores do escritório aprovam fontes deste projeto."
+  },
+  "step": {
+    "queued": "Na fila",
+    "running": "Processando…",
+    "runningFor": "Processando… {{time}}",
+    "retrying": "Tentando de novo ({{attempt}}/{{max}})",
+    "failed": "Falhou"
+  },
+  "failure": {
+    "empty_transcript": "A transcrição veio vazia. Confira a gravação e envie de novo.",
+    "output_cut_off": "A reunião é longa demais para processar de uma vez.",
+    "fathom_disconnected": "A conexão com o Fathom expirou.",
+    "generic": "Não conseguimos processar esta reunião agora. Já fomos avisados. Você pode tentar de novo mais tarde."
   }
 }

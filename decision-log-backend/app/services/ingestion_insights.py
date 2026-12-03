@@ -9,19 +9,20 @@ arrived before this existed:
 """
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Set
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.database.models import OrganizationMember, ProjectFathomRule, ProjectParticipant, Source, User
+from app.database.models import Job, OrganizationMember, ProjectFathomRule, ProjectParticipant, Source, User
 from app.services import fathom_rules
 from app.services.meeting_view import TURN_HEADER, participant_names
 
 HIGH, MEDIUM, LOW = "high", "medium", "low"
 PREVIEW_LINES = 3
 PREVIEW_CHARS = 220
+PREVIEW_TIMEOUT = timedelta(minutes=10)  # Story 13.19: then the candidate preview counts as unavailable
 
 
 def _emails_of(source: Source) -> List[str]:
@@ -211,6 +212,24 @@ def preview(source: Source) -> List[Dict]:
     return lines
 
 
+def candidates_unavailable(db: Session, source: Source, now: Optional[datetime] = None) -> bool:
+    """Story 13.19: the AI preview will not come — its job failed for good, or it has not finished
+    ``PREVIEW_TIMEOUT`` after the source arrived. The panel then says "Prévia indisponível"."""
+    if source.candidates_at is not None:
+        return False
+    now = now or datetime.utcnow()
+    if source.created_at is not None and source.created_at <= now - PREVIEW_TIMEOUT:
+        return True
+    from app.services.candidate_preview import JOB_TYPE
+
+    failed = (
+        db.query(Job.id)
+        .filter(Job.type == JOB_TYPE, Job.status == "failed", Job.payload["source_id"].as_string() == str(source.id))
+        .first()
+    )
+    return failed is not None
+
+
 def insights(db: Session, source: Source) -> Dict:
     explanation = routing(db, source)
     return {
@@ -221,5 +240,6 @@ def insights(db: Session, source: Source) -> Dict:
         "duration_minutes": source.duration_minutes,
         "candidates": source.candidates,
         "candidates_ready": source.candidates_at is not None,
+        "candidates_unavailable": candidates_unavailable(db, source),  # Story 13.19
         "created_by_name": source.creator.name if source.creator is not None else None,
     }

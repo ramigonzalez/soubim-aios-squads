@@ -6,7 +6,7 @@
  * immediate with "Desfazer". Fathom meetings without a project are rows of the same list.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from 'react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -42,13 +42,14 @@ import { useActiveOrganization } from '../hooks/useOrganizations'
 import { useFathomUnassigned, unassignedDate, FATHOM_UNASSIGNED_KEY } from '../hooks/useFathomUnassigned'
 import { useIngestionUrlSync } from '../hooks/useIngestionUrlSync'
 import { SourceFlagBanner } from '../components/molecules/SourceFlagBanner'
+import { ProcessingStepBadge, ProcessingStepLabel } from '../components/molecules/ProcessingStepBadge'
 import { useInboxDecision, useInboxHistory, useInboxPending } from '../hooks/useInbox'
 import { useProjectList } from '../hooks/useProjectList'
 import { useIngestionStore } from '../store/ingestionStore'
 import { ingestionService } from '../services/ingestionService'
 import { integrationsService } from '../services/integrationsService'
 import { formatDay, formatDayTime, formatDuration } from '../lib/format'
-import { sourceDate, sourceTitle } from '../lib/sources'
+import { processingStep, sourceDate, sourceTitle } from '../lib/sources'
 import type { Source, SourceRouting } from '../types/ingestion'
 import type { FathomUnassignedMeeting } from '../types/integrations'
 
@@ -92,7 +93,9 @@ export default function IngestionInbox() {
 
   const focused = rows.find((r) => r.id === focusId) ?? rows[0] ?? null
   const position = focused ? rows.indexOf(focused) : -1
-  const reviewable = (r: Row) => r.kind === 'unassigned' || !!r.source.can_review
+  // Story 13.19: approved (being processed) and failed rows stay listed but are decided from the panel
+  const isPending = (r: Row) => r.kind === 'unassigned' || r.source.status === 'pending'
+  const reviewable = (r: Row) => r.kind === 'unassigned' || (!!r.source.can_review && r.source.status === 'pending')
   const checkedRows = rows.filter((r) => checked.has(r.id) && r.kind === 'source')
 
   // keep the focus on a row that still exists
@@ -130,10 +133,10 @@ export default function IngestionInbox() {
         listRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(next.id)}"]`)?.focus()
       }
     } else if (event.key === 'a' || event.key === 'A') {
-      if (focused.kind === 'source') decideRows([focused], 'approve')
+      if (focused.kind === 'source' && isPending(focused)) decideRows([focused], 'approve')
     } else if (event.key === 'r' || event.key === 'R') {
-      if (focused.kind === 'source') decideRows([focused], 'reject')
-    } else if (event.key === ' ' && focused.kind === 'source') {
+      if (focused.kind === 'source' && isPending(focused)) decideRows([focused], 'reject')
+    } else if (event.key === ' ' && focused.kind === 'source' && isPending(focused)) {
       event.preventDefault()
       toggle(focused.id)
     }
@@ -163,7 +166,7 @@ export default function IngestionInbox() {
           disabled={!selectable.length}
         />
         <span className="text-small font-semibold text-ink">
-          {checked.size ? t('bulk.selected', { count: checked.size }) : t('bulk.pending', { count: rows.length })}
+          {checked.size ? t('bulk.selected', { count: checked.size }) : t('bulk.pending', { count: rows.filter(isPending).length })}
         </span>
         {checkedRows.length > 0 && (
           <span className="ml-auto flex gap-2">
@@ -204,6 +207,7 @@ export default function IngestionInbox() {
             )
           }
           const s = row.source
+          const step = processingStep(s)
           return (
             <IngestionRow
               key={row.id}
@@ -211,17 +215,26 @@ export default function IngestionInbox() {
               focused={isFocused}
               onFocusRow={() => setFocusId(row.id)}
               check={
-                <Checkbox
-                  checked={checked.has(row.id)}
-                  onCheckedChange={() => toggle(row.id)}
-                  disabled={!s.can_review}
-                  aria-label={t('row.select', { title: sourceTitle(s) })}
-                />
+                step ? (
+                  <span aria-hidden className="h-4 w-4" />
+                ) : (
+                  <Checkbox
+                    checked={checked.has(row.id)}
+                    onCheckedChange={() => toggle(row.id)}
+                    disabled={!s.can_review}
+                    aria-label={t('row.select', { title: sourceTitle(s) })}
+                  />
+                )
               }
               tile={<SourceTile type={s.source_type} />}
               title={sourceTitle(s) || t('project:viewer.untitled')}
               meta={
                 <>
+                  {step && (
+                    <>
+                      <ProcessingStepBadge step={step} />{' '}
+                    </>
+                  )}
                   {[t(`labels:sourceType.${s.source_type}`), formatDayTime(sourceDate(s))].join(' · ')} ·{' '}
                   <span className="font-medium text-ink-soft">{t('row.to', { project: s.project_name })}</span>
                 </>
@@ -378,7 +391,10 @@ function DecisionPanel({
       toast.show({ message: t('toast.retrying'), tone: 'success' })
       void queryClient.invalidateQueries('inbox')
     },
+    onError: () => toast.show({ message: t('toast.retryError'), tone: 'error' }),
   })
+  const step = processingStep(source)
+  const pending = source.status === 'pending'
   const meta = [
     formatDayTime(sourceDate(source)),
     source.source_type === 'meeting' ? source.source_label : null,
@@ -403,8 +419,38 @@ function DecisionPanel({
           <SourceFlagBanner key={i} flag={flag} />
         ))}
         {source.status === 'failed' && (
-          <Banner tone="danger" action={<Button size="sm" loading={retry.isLoading} onClick={() => retry.mutate()}>{t('panel.retry')}</Button>}>
-            {t('panel.failed', { error: source.extraction_error ?? '' })}
+          <Banner tone="danger">
+            <span className="flex flex-col gap-2">
+              <span>
+                <b className="font-semibold">{t('panel.failedTitle')}</b> {t(`failure.${source.failure ?? 'generic'}`)}
+              </span>
+              {source.failure_reason && <span className="font-mono text-mono-sm">{t('panel.operatorCode', { code: source.failure_reason })}</span>}
+              {source.can_review && (
+                <span className="flex flex-wrap gap-2">
+                  {source.failure === 'fathom_disconnected' && (
+                    <Button size="sm" variant="primary" asChild>
+                      <Link to="/settings/integrations">{t('panel.reconnectFathom')}</Link>
+                    </Button>
+                  )}
+                  <Button size="sm" loading={retry.isLoading} onClick={() => retry.mutate()}>
+                    {t('panel.retry')}
+                  </Button>
+                  <Button size="sm" variant="ghost" icon={<Icons.close />} onClick={() => onDecide('reject')}>
+                    {t('panel.discard')}
+                  </Button>
+                </span>
+              )}
+            </span>
+          </Banner>
+        )}
+        {step && step.kind !== 'failed' && (
+          <Banner tone="info">
+            <span className="flex flex-col gap-0.5">
+              <b className="font-semibold">
+                <ProcessingStepLabel step={step} />
+              </b>
+              <span>{t('panel.processingHint')}</span>
+            </span>
           </Banner>
         )}
 
@@ -416,32 +462,36 @@ function DecisionPanel({
           )}
         </PanelSection>
 
-        <PanelSection label={t('panel.candidates')} aside={source.candidates?.length ? <span className="font-mono text-mono-sm text-ink-2">{source.candidates.length}</span> : undefined}>
-          {!source.candidates_ready ? (
-            <p className="flex items-center gap-2 text-small text-ink-2">
-              <SkeletonRows rows={1} rowClassName="h-6 border-0" className="w-40" />
-              {t('panel.candidatesPending')}
-            </p>
-          ) : source.candidates && source.candidates.length > 0 ? (
-            <>
-              <ul className="flex flex-col divide-y divide-line-soft rounded-md border border-line">
-                {source.candidates.map((c, i) => (
-                  <li key={i} className="grid grid-cols-icon-row items-center gap-3 px-3 py-2">
-                    <ItemTypeIcon type={c.type} />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-small font-medium text-ink">{c.title}</span>
-                      <span className="text-caption text-ink-2">{t(`labels:itemType.${c.type}`)}</span>
-                    </span>
-                    <DisciplineMarker discipline={disciplineMeta(c.discipline).key} />
-                  </li>
-                ))}
-              </ul>
-              <p className="text-caption text-ink-3">{t('panel.candidateNote')}</p>
-            </>
-          ) : (
-            <p className="text-small text-ink-2">{t('panel.noCandidates')}</p>
-          )}
-        </PanelSection>
+        {(pending || source.candidates_ready) && (
+          <PanelSection label={t('panel.candidates')} aside={source.candidates?.length ? <span className="font-mono text-mono-sm text-ink-2">{source.candidates.length}</span> : undefined}>
+            {!source.candidates_ready && source.candidates_unavailable ? (
+              <p className="text-small text-ink-2">{t('panel.candidatesUnavailable')}</p>
+            ) : !source.candidates_ready ? (
+              <p className="flex items-center gap-2 text-small text-ink-2">
+                <SkeletonRows rows={1} rowClassName="h-6 border-0" className="w-40" />
+                {t('panel.candidatesPending')}
+              </p>
+            ) : source.candidates && source.candidates.length > 0 ? (
+              <>
+                <ul className="flex flex-col divide-y divide-line-soft rounded-md border border-line">
+                  {source.candidates.map((c, i) => (
+                    <li key={i} className="grid grid-cols-icon-row items-center gap-3 px-3 py-2">
+                      <ItemTypeIcon type={c.type} />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-small font-medium text-ink">{c.title}</span>
+                        <span className="text-caption text-ink-2">{t(`labels:itemType.${c.type}`)}</span>
+                      </span>
+                      <DisciplineMarker discipline={disciplineMeta(c.discipline).key} />
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-caption text-ink-3">{t('panel.candidateNote')}</p>
+              </>
+            ) : (
+              <p className="text-small text-ink-2">{t('panel.noCandidates')}</p>
+            )}
+          </PanelSection>
+        )}
 
         {(source.preview?.length ?? 0) > 0 && (
           <PanelSection label={previewLabel}>
@@ -490,7 +540,7 @@ function DecisionPanel({
         />
       </div>
 
-      {source.can_review && (
+      {source.can_review && pending && (
         <div className="flex flex-col gap-3 border-t border-line bg-surface-2 px-5 py-4">
           <div className="flex flex-col gap-1.5">
             <span className="flex items-baseline justify-between gap-2">
@@ -640,6 +690,12 @@ function HistoryList({ query, filters }: { query: ReturnType<typeof useInboxHist
                     {t(`history.${s.status}`)}
                   </Badge>
                 </span>
+                {s.status === 'failed' && (
+                  <span className="max-w-xs text-right text-caption text-danger-ink">
+                    {t(`failure.${s.failure ?? 'generic'}`)}
+                    {s.failure_reason && <span className="ml-1 font-mono text-mono-sm">({s.failure_reason})</span>}
+                  </span>
+                )}
                 {by && at && <span className="text-caption text-ink-2">{t('history.by', { name: by, date: formatDay(at) })}</span>}
                 <span className="flex gap-1">
                   {s.status === 'failed' && s.can_review && (
