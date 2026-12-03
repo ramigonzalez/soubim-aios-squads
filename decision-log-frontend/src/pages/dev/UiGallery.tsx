@@ -27,6 +27,7 @@ import {
   IconButton,
   Icons,
   ImpactIndicator,
+  InfoTip,
   Input,
   ITEM_TYPE_ORDER,
   ItemTypeBadge,
@@ -421,6 +422,7 @@ export default function UiGallery() {
             <Tooltip content="Arquitetura, Estrutura, Instalações">
               <Button variant="ghost">Tooltip</Button>
             </Tooltip>
+            <InfoTip label="Como funciona a revisão" content="A IA extraiu este item da reunião. Confirme, edite ou descarte." />
             <Button onClick={() => setDialogOpen(true)}>Dialog</Button>
             <Button onClick={() => setPanelOpen(true)}>SidePanel</Button>
             <Button onClick={() => setSheetOpen(true)}>BottomSheet</Button>

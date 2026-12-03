@@ -1,7 +1,8 @@
 /**
  * Histórico (README §5.4): the dense work view. Filters in the URL, groups by
  * date (with collapsible source bands) or by discipline, ItemRows that open the
- * SidePanel, and the list keyboard map (↑/↓, Enter, M, X, /).
+ * SidePanel, and the list keyboard map (↑/↓, Enter, M, X, /). A band's "Resumo"
+ * opens the meeting summary in a popover (Story 13.22).
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -24,6 +25,9 @@ import {
   ItemRow,
   ItemTypeIcon,
   MilestoneStar,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   SegmentedControl,
   SkeletonRows,
   SourceBand,
@@ -31,6 +35,7 @@ import {
   SourceTile,
   useToast,
 } from '../design-system'
+import { SummaryText } from '../components/molecules/SummaryText'
 import { HistoryFilterBar } from '../components/organisms/HistoryFilterBar'
 import { ProjectHeader } from '../components/organisms/ProjectHeader'
 import { ProjectItemPanel } from '../components/organisms/ProjectItemPanel'
@@ -44,6 +49,7 @@ import { useListKeyboard } from '../hooks/useListKeyboard'
 import { useProject } from '../hooks/useProject'
 import { formatDay, formatDuration, formatGroupHeader } from '../lib/format'
 import { byDateDesc, itemDate, itemTitle } from '../lib/items'
+import { summaryLead } from '../lib/summary'
 import type { ProjectItem, SourceInfo } from '../types/projectItem'
 
 const WRITE_LEVELS = ['write', 'review', 'admin']
@@ -179,12 +185,12 @@ export default function ProjectHistory() {
     />
   )
 
-  const approvePending = (source: SourceInfo, count: number) =>
+  const confirmPending = (source: SourceInfo, count: number) =>
     bulk.mutate(
       { sourceId: source.id, status: 'approved' },
       {
-        onSuccess: () => toast.show({ message: t('history.band.approved', { count }), tone: 'success' }),
-        onError: () => toast.show({ message: t('history.band.approveError'), tone: 'error', onRetry: () => approvePending(source, count) }),
+        onSuccess: () => toast.show({ message: t('history.band.confirmed', { count }), tone: 'success' }),
+        onError: () => toast.show({ message: t('history.band.confirmError'), tone: 'error', onRetry: () => confirmPending(source, count) }),
       },
     )
 
@@ -211,7 +217,7 @@ export default function ProjectHistory() {
         kind={kind}
         title={title}
         meta={meta || undefined}
-        summary={source?.summary ?? undefined}
+        summary={summaryLead(source?.summary)}
         expanded={expanded}
         onToggle={() => toggle(group.key)}
         toggleLabel={t(expanded ? 'history.band.collapse' : 'history.band.expand', { title })}
@@ -223,9 +229,22 @@ export default function ProjectHistory() {
               </Badge>
             )}
             {canReview && pending > 0 && source && (
-              <Button size="sm" icon={<Icons.check />} loading={bulk.isLoading} onClick={() => approvePending(source, pending)}>
-                {t('history.band.approvePending', { count: pending })}
+              <Button size="sm" icon={<Icons.check />} loading={bulk.isLoading} onClick={() => confirmPending(source, pending)}>
+                {t('history.band.confirmPending', { count: pending })}
               </Button>
+            )}
+            {source?.summary?.trim() && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button size="sm" variant="ghost" icon={<Icons.summary />} aria-label={t('history.band.summaryOf', { title })}>
+                    {t('history.band.summary')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="flex max-h-96 w-72 flex-col gap-2 overflow-y-auto p-4 sm:w-96">
+                  <p className="text-label uppercase text-ink-2">{t('history.band.summaryTitle')}</p>
+                  <SummaryText summary={source.summary} size="small" />
+                </PopoverContent>
+              </Popover>
             )}
             {source?.type === 'meeting' && (
               <Button size="sm" variant="ghost" icon={<Icons.play />} onClick={() => navigate(`/projects/${projectId}/meetings/${source.id}`)}>

@@ -17,7 +17,7 @@ import { item, PROJECT, TODAY } from './fixtures'
 vi.mock('../../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }))
 const api = apiModule.default as unknown as Record<'get' | 'post' | 'patch', ReturnType<typeof vi.fn>>
 
-const MEETING = { id: 'm1', title: 'Revisão do projeto estrutural', type: 'meeting' as const, occurred_at: '2026-02-06T10:00:00', duration_minutes: 45, participants: ['Gabriela', 'Carlos', 'Lucia', 'Ana'], label: 'Fathom', meeting_type: 'Design Review', visibility: 'internal' as const, summary: 'Definição da estrutura do pódio.' }
+const MEETING = { id: 'm1', title: 'Revisão do projeto estrutural', type: 'meeting' as const, occurred_at: '2026-02-06T10:00:00', duration_minutes: 45, participants: ['Gabriela', 'Carlos', 'Lucia', 'Ana'], label: 'Fathom', meeting_type: 'Design Review', visibility: 'internal' as const, summary: 'Definição da estrutura do pódio.\n\nDecisões\n- Pilares em concreto C50\n\nPendências\n- Carlos envia o memorial' }
 const EMAIL = { id: 'e1', title: 'Proposta do fornecedor', type: 'email' as const, occurred_at: '2026-02-07T09:00:00' }
 const ITEMS = [
   item({ id: 'a', statement: 'Concreto C50 nos pilares', source: MEETING, who: 'Carlos', affected_disciplines: ['structural'] }),
@@ -167,12 +167,33 @@ describe('Phase 3b', () => {
       expect(screen.getByRole('textbox', { name: 'Buscar no histórico' })).toHaveFocus()
     })
 
-    it('approves the pending items of a source', async () => {
+    it('confirms the pending items of a source', async () => {
       const user = userEvent.setup()
       renderAt('/projects/p1/history')
-      await user.click(await screen.findByRole('button', { name: 'Aprovar 1 pendente' }))
+      await user.click(await screen.findByRole('button', { name: 'Confirmar 1 pendente' }))
       await waitFor(() => expect(api.post).toHaveBeenCalledWith('/projects/p1/items/review', { status: 'approved', source_id: 'm1', item_ids: undefined }))
-      expect(await screen.findByText('1 item aprovado')).toBeInTheDocument()
+      expect(await screen.findByText('1 item confirmado')).toBeInTheDocument()
+    })
+
+    // Story 13.22
+    it('opens the meeting summary from the band’s "Resumo", only where there is one', async () => {
+      const user = userEvent.setup()
+      renderAt('/projects/p1/history')
+      await screen.findByText('4 itens')
+      // the band shows the context line; the full summary is in the popover
+      expect(screen.getByText('Definição da estrutura do pódio.')).toBeInTheDocument()
+      expect(screen.queryByText('Pilares em concreto C50')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Resumo de Proposta do fornecedor' })).not.toBeInTheDocument()
+      expect(screen.getAllByRole('button', { name: /^Resumo de / })).toHaveLength(1)
+
+      await user.click(screen.getByRole('button', { name: 'Resumo de Revisão do projeto estrutural' }))
+      const popover = await screen.findByRole('dialog')
+      expect(within(popover).getByText('Resumo da reunião')).toBeInTheDocument()
+      expect(within(popover).getByText('Decisões')).toBeInTheDocument()
+      expect(within(popover).getByText('Pendências')).toBeInTheDocument()
+      expect(within(popover).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Pilares em concreto C50', 'Carlos envia o memorial'])
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
   })
 

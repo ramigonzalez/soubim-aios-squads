@@ -2,11 +2,12 @@
  * Meeting viewer (README §5.6, COMPONENTS.md → MeetingViewer parts): header with
  * participants, AI summary, player bar with one tick per extracted item, and two
  * columns: the transcript (own scroll) and the extracted items. Clicking an item
- * or a tick sets ?t=, seeks the recording, scrolls the transcript to the turn and
- * highlights it. Uncertain speakers can be corrected (G4).
+ * or a tick sets ?t=, seeks and plays the recording, scrolls the transcript to the
+ * turn and highlights it; an open item panel follows the clicked item (Story 13.22).
+ * Uncertain speakers can be corrected (G4).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -28,6 +29,7 @@ import {
   type PlayerTick,
 } from '../design-system'
 import ExtractionVersions from '../components/organisms/ExtractionVersions'
+import { SummaryText } from '../components/molecules/SummaryText'
 import { MeetingVisibility } from '../components/organisms/MeetingVisibility'
 import { ProjectItemPanel } from '../components/organisms/ProjectItemPanel'
 import { PageContainer } from '../components/templates/PageContainer'
@@ -51,6 +53,7 @@ export default function ProjectMeetingViewer() {
   const toast = useToast()
   const { id: projectId = '', sourceId = '' } = useParams<{ id: string; sourceId: string }>()
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const { data: project } = useProject(projectId)
   const { data: participants } = useParticipants(projectId)
   const meetingQuery = useMeeting(sourceId)
@@ -132,12 +135,15 @@ export default function ProjectMeetingViewer() {
     }
   }, [turns, follow, scrollToTurn, hasVideo])
 
-  const seek = (seconds: number, play = false) => {
+  /** `openItem`: switch the open item panel in the same URL update, so neither change is lost */
+  const seek = (seconds: number, play = false, openItem?: string) => {
     const target = Math.max(0, seconds)
     setCurrent(target)
     const next = new URLSearchParams(params)
     next.set('t', String(Math.floor(target)))
-    setParams(next, { replace: true })
+    if (openItem) next.set('item', openItem)
+    // keep the history state, so Back still closes an open item panel
+    setParams(next, { replace: true, state: location.state })
     if (turns.length) {
       const index = Math.max(0, turnIndexAt(turns, target))
       setFocused(index)
@@ -150,10 +156,13 @@ export default function ProjectMeetingViewer() {
     }
   }
 
+  // Story 13.22: an item row or tick plays its moment; with the panel open, the panel follows
   const jumpToItem = (item: ProjectItem) => {
     setFocusedItem(item.id)
+    const panelItem = panel.itemId && panel.itemId !== item.id ? item.id : undefined
     const seconds = parseClock(item.timestamp)
-    if (seconds != null) seek(seconds)
+    if (seconds != null) seek(seconds, true, panelItem)
+    else if (panelItem) panel.open(panelItem)
   }
 
   const disciplineOf = (name: string) => participants?.find((p) => p.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))?.discipline
@@ -225,7 +234,7 @@ export default function ProjectMeetingViewer() {
       {meeting.summary && (
         <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface px-5 py-4">
           <h2 className="text-label uppercase text-ink-2">{t('viewer.summary')}</h2>
-          <p className="font-serif text-reading text-ink [text-wrap:pretty]">{meeting.summary}</p>
+          <SummaryText summary={meeting.summary} />
           <p className="text-caption text-ink-2">
             {[t('viewer.extracted', { count: items.length }), ...counts.map((c) => t(`viewer.byType.${c.type}`, { count: c.count }))].join(' · ')}
           </p>

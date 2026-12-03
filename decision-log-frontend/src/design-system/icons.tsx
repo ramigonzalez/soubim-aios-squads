@@ -80,6 +80,7 @@ export const Icons = {
   check: Check,
   add: Plus,
   warning: TriangleAlert,
+  info: Info,
   link: Link,
   calendar: Calendar,
   play: CirclePlay,

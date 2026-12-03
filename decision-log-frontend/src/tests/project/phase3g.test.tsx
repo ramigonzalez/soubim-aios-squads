@@ -184,15 +184,17 @@ describe('Phase 3g · mobile', () => {
       const action = item({ id: 'x1', statement: 'Enviar memorial', item_type: 'action_item', timestamp: '00:08:30' })
       render(
         <QueryClientProvider client={new QueryClient()}>
-          <ToastProvider>
-            <MemoryRouter>
-              <ItemDetailPanel
-                projectId="p1" open item={action} stages={[]} canManage canReview={false}
-                hasPrevious={false} hasNext={false} onPrevious={vi.fn()} onNext={vi.fn()} onClose={vi.fn()}
-                onOpenItem={vi.fn()} onToggleMilestone={vi.fn()} onToggleDone={onToggleDone}
-              />
-            </MemoryRouter>
-          </ToastProvider>
+          <TooltipProvider>
+            <ToastProvider>
+              <MemoryRouter>
+                <ItemDetailPanel
+                  projectId="p1" open item={action} stages={[]} canManage canReview={false}
+                  hasPrevious={false} hasNext={false} onPrevious={vi.fn()} onNext={vi.fn()} onClose={vi.fn()}
+                  onOpenItem={vi.fn()} onToggleMilestone={vi.fn()} onToggleDone={onToggleDone}
+                />
+              </MemoryRouter>
+            </ToastProvider>
+          </TooltipProvider>
         </QueryClientProvider>,
       )
       expect(screen.getByRole('link', { name: /Ouvir trecho · 00:08:30/ })).toHaveAttribute('href', '/projects/p1/meetings/s1?t=510')
