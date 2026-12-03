@@ -21,6 +21,7 @@ import {
   IconButton,
   Icons,
   ImpactIndicator,
+  InfoTip,
   Input,
   ItemTypeBadge,
   ItemTypeIcon,
@@ -264,13 +265,17 @@ function ItemBody({
       <ReviewBlock projectId={projectId} item={item} canReview={canReview} />
 
       <Tabs value={tab} onValueChange={onTabChange}>
-        <TabsList>
-          <Tab value="overview">{t('panel.tabs.overview')}</Tab>
-          <Tab value="excerpt">{t('panel.tabs.excerpt')}</Tab>
-          <Tab value="similar" count={similar.data?.length}>
-            {t('panel.tabs.similar')}
-          </Tab>
-        </TabsList>
+        {/* the ⓘ sits outside the tablist (only tabs belong there), drawn on the same underline */}
+        <div className="flex items-center gap-1.5 border-b border-line-soft">
+          <TabsList className="border-b-0">
+            <Tab value="overview">{t('panel.tabs.overview')}</Tab>
+            <Tab value="excerpt">{t('panel.tabs.excerpt')}</Tab>
+            <Tab value="similar" count={similar.data?.length}>
+              {t('panel.tabs.similar')}
+            </Tab>
+          </TabsList>
+          <InfoTip label={t('panel.similarInfoLabel')} content={t('panel.similarInfo')} />
+        </div>
 
         <TabsContent value="overview" className="flex flex-col gap-5 pt-4">
           {item.why && (
@@ -300,7 +305,6 @@ function ItemBody({
         </TabsContent>
 
         <TabsContent value="similar" className="flex flex-col gap-3 pt-4">
-          <p className="text-small text-ink-2">{t('panel.similarIntro')}</p>
           {similar.isLoading && <SkeletonRows rows={3} rowClassName="h-row-2" />}
           {similar.isError && <ErrorState title={t('panel.similarError')} onRetry={() => void similar.refetch()} className="py-4" />}
           {similar.data?.length === 0 && <p className="text-small text-ink-3">{t('panel.similarEmpty')}</p>}
@@ -379,7 +383,11 @@ function Excerpt({ item, meetingHref }: { item: ProjectItem; meetingHref: string
   )
 }
 
-/** Story 12.6 review, in the panel: status, approve / reject / back to pending, edit, AI original. */
+/**
+ * Story 12.6 review, in the panel: status, the AI original, and three equal choices (Story 13.22):
+ * Confirmar (primary), Editar (saving confirms) and Descartar; "Voltar para pendente" only on
+ * confirmed or discarded items.
+ */
 function ReviewBlock({ projectId, item, canReview }: { projectId: string; item: ProjectItem; canReview: boolean }) {
   const { t } = useTranslation('project')
   const review = useReviewItem(projectId)
@@ -396,8 +404,8 @@ function ReviewBlock({ projectId, item, canReview }: { projectId: string; item: 
     setShowOriginal(false)
   }, [item.id])
 
-  // approved, unedited items need no review block
-  if (status === 'approved' && !item.is_edited && !editing) {
+  // items nobody reviewed that are approved anyway (manual, older) need no review block
+  if (status === 'approved' && !item.is_edited && !item.reviewed_by && !editing) {
     if (!canReview) return null
     return (
       <div>
@@ -422,39 +430,46 @@ function ReviewBlock({ projectId, item, canReview }: { projectId: string; item: 
 
   const busy = review.isLoading || edit.isLoading || restore.isLoading
   const failed = review.isError || edit.isError || restore.isError
-  const statusLabel = t(`panel.review.${status}`)
+  const confirmedEdited = status === 'approved' && item.is_edited
+  const statusLabel = t(confirmedEdited ? 'panel.review.approvedEdited' : `panel.review.${status}`)
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-label uppercase text-ink-2">{t('panel.review.label')}</h3>
+        <span className="flex items-center gap-1">
+          <h3 className="text-label uppercase text-ink-2">{t('panel.review.label')}</h3>
+          <InfoTip label={t('panel.review.infoLabel')} content={t('panel.review.info')} />
+        </span>
         <Badge tone={status === 'pending' ? 'warning' : status === 'rejected' ? 'muted' : 'success'}>{statusLabel}</Badge>
-        {item.is_edited && <Badge tone="accent">{t('panel.review.edited')}</Badge>}
+        {item.is_edited && !confirmedEdited && <Badge tone="accent">{t('panel.review.edited')}</Badge>}
         {item.reviewed_by_name && status !== 'pending' && (
           <span className="text-caption text-ink-2">{t('panel.review.by', { status: statusLabel, name: item.reviewed_by_name })}</span>
         )}
       </div>
 
       {canReview && !editing && (
-        <div className="flex flex-wrap gap-2">
-          {status !== 'approved' && (
-            <Button size="sm" variant="primary" icon={<Icons.check />} disabled={busy} onClick={() => review.mutate({ itemId: item.id, status: 'approved' })}>
-              {t('panel.review.approve')}
+        <div className="flex flex-col gap-2">
+          {/* same size and weight for Editar and Descartar; they share the row equally */}
+          <div className="flex flex-wrap gap-2">
+            {status !== 'approved' && (
+              <Button size="sm" variant="primary" className="flex-1" icon={<Icons.check />} disabled={busy} onClick={() => review.mutate({ itemId: item.id, status: 'approved' })}>
+                {t('panel.review.confirm')}
+              </Button>
+            )}
+            <Button size="sm" variant="secondary" className="flex-1" icon={<Icons.manual />} disabled={busy} onClick={startEdit}>
+              {t('panel.review.edit')}
             </Button>
-          )}
-          {status !== 'rejected' && (
-            <Button size="sm" icon={<Icons.close />} disabled={busy} onClick={() => review.mutate({ itemId: item.id, status: 'rejected' })}>
-              {t('panel.review.reject')}
-            </Button>
-          )}
+            {status !== 'rejected' && (
+              <Button size="sm" variant="secondary" className="flex-1" icon={<Icons.close />} disabled={busy} onClick={() => review.mutate({ itemId: item.id, status: 'rejected' })}>
+                {t('panel.review.discard')}
+              </Button>
+            )}
+          </div>
           {status !== 'pending' && (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => review.mutate({ itemId: item.id, status: 'pending' })}>
+            <Button size="sm" variant="ghost" className="self-start" disabled={busy} onClick={() => review.mutate({ itemId: item.id, status: 'pending' })}>
               {t('panel.review.backToPending')}
             </Button>
           )}
-          <Button size="sm" variant="ghost" icon={<Icons.manual />} disabled={busy} onClick={startEdit}>
-            {t('panel.review.edit')}
-          </Button>
         </div>
       )}
 

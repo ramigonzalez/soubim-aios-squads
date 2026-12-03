@@ -41,10 +41,11 @@ export interface Meeting {
 }
 
 /**
- * Absolute URL for a stored recording: the API returns a path under /api.
+ * Absolute URL for a stored recording. S3 recordings come as a presigned absolute URL (Story 13.1)
+ * and are used as is; local storage returns a signed path under /api, served by the API origin.
  */
 export function recordingSrc(recording: MeetingRecording): string {
-  if (recording.type === 'external') return recording.url
+  if (recording.type === 'external' || /^https?:\/\//i.test(recording.url)) return recording.url
   const apiOrigin = new URL(api.defaults.baseURL || window.location.origin, window.location.origin).origin
   return `${apiOrigin}${recording.url}`
 }
