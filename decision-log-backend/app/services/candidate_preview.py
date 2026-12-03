@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database.models import Job, Source
 from app.services.llm_client import get_llm_client
-from app.services.llm_client import response_text
+from app.services.llm_client import request_extras, response_text
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +94,7 @@ def generate(db: Session, source: Source, client=None) -> List[Dict]:
     client = client or get_llm_client()
     response = client.messages.create(
         model=settings.llm_preview_model,
+        **request_extras(),  # Story 13.20: OpenRouter provider preferences
         max_tokens=800,
         messages=[{"role": "user", "content": prompt}],
     )

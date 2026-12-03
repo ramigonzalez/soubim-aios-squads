@@ -69,8 +69,12 @@
     "footnote": "Approve extracts the items into the project · Reject discards the source",
     "discard": "Discard",
     "import": "Import",
-    "failed": "Extraction failed: {{error}}",
-    "retry": "Try again"
+    "retry": "Try again",
+    "failedTitle": "The extraction failed.",
+    "operatorCode": "Code for the operations team: {{code}}",
+    "reconnectFathom": "Reconnect Fathom",
+    "processingHint": "The AI is extracting the items. A long meeting takes 3 to 8 minutes; you can leave this screen.",
+    "candidatesUnavailable": "Preview unavailable. You can still approve: the items are extracted after approval."
   },
   "flags": {
     "external_one": "{{count}} external participant ({{names}}). Items stay visible to the team only, unless they enter the shared milestones.",
@@ -128,7 +132,8 @@
     "imported": "Imported · the AI is extracting the items",
     "discarded": "Discarded",
     "retrying": "Extraction restarted",
-    "deleted": "Source deleted"
+    "deleted": "Source deleted",
+    "retryError": "Could not restart the extraction. Try again."
   },
   "empty": {
     "title": "Ingestion inbox is clear",
@@ -151,5 +156,18 @@
     "openInbox": "Open in Ingestion",
     "error": "Could not load the approvals",
     "noAccess": "Only the firm's reviewers approve this project's sources."
+  },
+  "step": {
+    "queued": "Queued",
+    "running": "Processing…",
+    "runningFor": "Processing… {{time}}",
+    "retrying": "Trying again ({{attempt}}/{{max}})",
+    "failed": "Failed"
+  },
+  "failure": {
+    "empty_transcript": "The transcript came in empty. Check the recording and send it again.",
+    "output_cut_off": "The meeting is too long to process in one go.",
+    "fathom_disconnected": "The connection to Fathom has expired.",
+    "generic": "We couldn't process this meeting right now. We've been notified. You can try again later."
   }
 }

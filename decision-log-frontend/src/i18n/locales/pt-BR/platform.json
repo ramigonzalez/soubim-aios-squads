@@ -104,5 +104,34 @@
     "whatsapp": "WhatsApp {{phone}}",
     "handledBadge": "Atendido",
     "handledOn": "Atendido em {{date}}"
+  },
+  "health": {
+    "title": "IA e processamento",
+    "subtitle": "Crédito do provedor de IA e reuniões que falharam nas últimas 2 semanas, com o motivo real. Os clientes veem só a mensagem para eles.",
+    "credit": "Crédito OpenRouter",
+    "creditScope": {
+      "account": "saldo da conta",
+      "key": "limite da chave"
+    },
+    "creditLow": "Crédito abaixo de US$ {{threshold}}. Recarregue: o OpenRouter reserva o custo máximo de cada pedido e recusa extrações longas com pouco saldo.",
+    "creditUnavailable": {
+      "not_openrouter": "O provedor de IA não é o OpenRouter: sem consulta de crédito.",
+      "no_limit": "Sem número para mostrar: defina OPENROUTER_MANAGEMENT_KEY para ver o saldo da conta.",
+      "unauthorized": "O OpenRouter recusou a chave da consulta de crédito.",
+      "unreachable": "Não foi possível consultar o OpenRouter agora."
+    },
+    "creditError": "Não foi possível carregar o crédito.",
+    "alerts_one": "{{count}} falha precisa da operação (crédito ou chave da IA).",
+    "alerts_other": "{{count}} falhas precisam da operação (crédito ou chave da IA).",
+    "failuresTitle": "Falhas de processamento",
+    "failuresEmpty": "Nenhuma falha nas últimas 2 semanas.",
+    "failuresError": "Não foi possível carregar as falhas.",
+    "attempts_one": "{{count}} tentativa",
+    "attempts_other": "{{count}} tentativas",
+    "source": "Fonte {{id}}",
+    "evidence": "Evidência da extração",
+    "tokens": "Entrada {{input}} · saída {{output}} tokens · parada: {{stop}}",
+    "outputHead": "Início da resposta",
+    "outputTail": "Fim da resposta"
   }
 }

@@ -25,7 +25,7 @@ import { notificationHref, useMarkNotificationsRead, useNotifications, type AppN
 import { formatRelativeDay } from '../../lib/format'
 
 export function NotificationList({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
-  const { t } = useTranslation(['nav', 'labels'])
+  const { t } = useTranslation(['nav', 'labels', 'inbox'])
   const navigate = useNavigate()
   const query = useNotifications()
   const markRead = useMarkNotificationsRead()
@@ -49,6 +49,8 @@ export function NotificationList({ onNavigate, className }: { onNavigate?: () =>
     const icon =
       n.kind === 'milestone' ? (
         <Icons.milestone className="h-4 w-4 fill-current text-accent" strokeWidth={1.75} aria-hidden />
+      ) : n.kind === 'processing_failed' ? (
+        <Icons.warning className="h-4 w-4 text-danger-ink" strokeWidth={1.75} aria-hidden />
       ) : n.kind === 'extracted' && n.item ? (
         <ItemTypeIcon type={n.item.type} />
       ) : (
@@ -60,9 +62,15 @@ export function NotificationList({ onNavigate, className }: { onNavigate?: () =>
         ? t('notifications.pending', { type })
         : n.kind === 'extracted'
           ? t('notifications.extracted', { count: n.count ?? 0, type })
-          : n.by
-            ? t('notifications.milestone', { who: n.by })
-            : t('notifications.milestoneSomeone')
+          : n.kind === 'processed'
+            ? n.source?.type === 'meeting'
+              ? t('notifications.processedMeeting', { count: n.count ?? 0 })
+              : t('notifications.processedSource', { count: n.count ?? 0, type })
+            : n.kind === 'processing_failed'
+              ? t('notifications.failed', { message: t(`inbox:failure.${n.failure ?? 'generic'}`) })
+              : n.by
+                ? t('notifications.milestone', { who: n.by })
+                : t('notifications.milestoneSomeone')
     return (
       <NotificationRow
         key={n.key}

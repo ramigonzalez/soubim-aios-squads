@@ -101,6 +101,11 @@
     "milestone": "{{who}} marked it as a milestone",
     "milestoneSomeone": "Marked as a milestone",
     "unread": "Unread",
-    "window": "Last 14 days"
+    "window": "Last 14 days",
+    "processedMeeting_one": "Meeting processed: {{count}} item",
+    "processedMeeting_other": "Meeting processed: {{count}} items",
+    "processedSource_one": "Processed: {{count}} item · {{type}}",
+    "processedSource_other": "Processed: {{count}} items · {{type}}",
+    "failed": "Processing failed: {{message}}"
   }
 }

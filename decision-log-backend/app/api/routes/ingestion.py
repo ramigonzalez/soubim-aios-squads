@@ -12,6 +12,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import and_, func, or_
+from sqlalchemy import exists as db_exists
 from sqlalchemy.orm import Session
 
 from app.api.models.ingestion import IngestionBatchAction, IngestionUndo, IngestionUpdate
@@ -32,6 +33,7 @@ from app.services.access import (
     visible_items_filter,
     visible_sources_filter,
 )
+from app.services.failure_reasons import customer_code
 from app.services.jobs import enqueue, latest_job_for_source
 from app.services.thumbnails import thumbnail_url
 from app.services.ingestion_insights import insights
@@ -80,7 +82,7 @@ def _capabilities(db: Session, user):
 # Story 12.15: ingestion states an external person may see (not pending / rejected / failed review work)
 GUEST_STATUSES = ("approved", "processed")
 # Story 12.15: who reviewed and why it failed are the owning organization's business
-_GUEST_HIDDEN = ("approved_by_name", "rejected_by_name", "extraction_error", "job")
+_GUEST_HIDDEN = ("approved_by_name", "rejected_by_name", "extraction_error", "job", "failure", "failure_reason")
 
 
 def _visible_sources(user):
@@ -108,8 +110,12 @@ def _guest_redaction(db: Session, user):
     return redact
 
 
-def _format_job(job) -> dict | None:
-    """Latest background job of a source (Story 13.2), for showing processing state."""
+def _format_job(job, operator: bool = False) -> dict | None:
+    """Latest background job of a source (Story 13.2), for showing processing state.
+
+    Story 13.19: ``started_at`` (running jobs) drives "Processando… 2:15"; the raw error is for
+    platform operators only.
+    """
     if job is None:
         return None
     return {
@@ -117,12 +123,21 @@ def _format_job(job) -> dict | None:
         "attempts": job.attempts,
         "max_attempts": job.max_attempts,
         "run_after": job.run_after.isoformat() if job.run_after else None,
-        "last_error": job.last_error,
+        "started_at": job.locked_at.isoformat() + "Z" if job.status == "running" and job.locked_at else None,  # naive UTC
+        "last_error": job.last_error if operator else None,
     }
 
 
-def _format_source(source, project_name: str, item_count: int = 0, approved_by_name: str | None = None, rejected_by_name: str | None = None, job=None) -> dict:
-    """Format a Source ORM object into the frontend API contract."""
+def _is_operator(user) -> bool:
+    return bool(getattr(user, "is_platform_operator", False))
+
+
+def _format_source(source, project_name: str, item_count: int = 0, approved_by_name: str | None = None, rejected_by_name: str | None = None, job=None, operator: bool = False) -> dict:
+    """Format a Source ORM object into the frontend API contract.
+
+    Story 13.19: a failure reaches customers as ``failure`` (a message key picked by who can fix it,
+    ``generic`` for platform problems); the reason code and the raw error only reach operators.
+    """
     base = {
         "id": str(source.id),
         "project_id": str(source.project_id),
@@ -136,11 +151,13 @@ def _format_source(source, project_name: str, item_count: int = 0, approved_by_n
         "approved_at": source.approved_at.isoformat() if source.approved_at else None,
         "rejected_by_name": rejected_by_name,
         "rejected_at": source.rejected_at.isoformat() if source.rejected_at else None,
-        "extraction_error": source.extraction_error,
+        "extraction_error": source.extraction_error if operator else None,
+        "failure": customer_code(source.failure_reason or ("other" if source.ingestion_status == "failed" else None)),
+        "failure_reason": source.failure_reason if operator else None,
         "extracted_item_count": item_count,
         "visibility": source.visibility,  # Story 12.4
         "thumbnail_url": thumbnail_url(source),  # Story 13.12 (both lists are visibility-filtered)
-        "job": _format_job(job),
+        "job": _format_job(job, operator),
     }
 
     if source.source_type == "meeting":
@@ -176,6 +193,23 @@ def _format_source(source, project_name: str, item_count: int = 0, approved_by_n
     return base
 
 
+INBOX = "inbox"
+INBOX_STATUSES = ("pending", "approved", "failed")
+
+
+def _inbox_filter():
+    """Story 13.19: pending, failed, and approved sources whose processing job has not finished
+    (queued — including a retry waiting for its backoff — or running)."""
+    in_progress = (
+        db_exists()
+        .where(Job.source_id == Source.id, Job.type == "process_source", Job.status.in_(["queued", "running"]))
+    )
+    return or_(
+        Source.ingestion_status.in_(["pending", "failed"]),
+        and_(Source.ingestion_status == "approved", in_progress),
+    )
+
+
 def _approve(db: Session, user, source) -> None:
     """Approve and queue the extraction after the undo window (Promem revamp G5)."""
     source.ingestion_status = "approved"
@@ -185,6 +219,7 @@ def _approve(db: Session, user, source) -> None:
     source.rejected_by = None
     source.rejected_at = None
     source.extraction_error = None
+    source.failure_reason = None  # Story 13.19
     job = enqueue(db, "process_source", {"source_id": str(source.id)}, source_id=source.id)  # Story 13.2
     job.run_after = datetime.utcnow() + timedelta(seconds=settings.ingestion_undo_seconds)
 
@@ -221,7 +256,7 @@ async def list_sources(
     request: Request,
     project_id: Optional[str] = Query(None, description="Filter by project ID"),
     source_type: Optional[str] = Query(None, description="Filter by source type"),
-    ingestion_status: Optional[str] = Query("pending", description="Filter by ingestion status"),
+    ingestion_status: Optional[str] = Query("pending", description="Filter by ingestion status, or 'inbox'"),
     date_from: Optional[str] = Query(None, description="Filter by occurred_at >= date"),
     date_to: Optional[str] = Query(None, description="Filter by occurred_at <= date"),
     limit: int = Query(50, ge=1, le=200, description="Results per page"),
@@ -232,6 +267,8 @@ async def list_sources(
     List sources with pagination and filters.
 
     Default filter: ingestion_status=pending.
+    Story 13.19: ``inbox`` = the Ingestão list — pending, approved while its processing job is
+    queued / running / retrying, and failed. Processed and rejected stay in the history.
     Returns sources joined with project_name from the Project table.
     JWT authentication required.
     """
@@ -243,7 +280,9 @@ async def list_sources(
     ).filter(_visible_sources(user))
 
     # Apply filters
-    if ingestion_status:
+    if ingestion_status == INBOX:
+        query = query.filter(_inbox_filter())
+    elif ingestion_status:
         query = query.filter(Source.ingestion_status == ingestion_status)
 
     if project_id:
@@ -283,10 +322,12 @@ async def list_sources(
     # Format response to match frontend TypeScript contract
     capabilities = _capabilities(db, user)
     redact = _guest_redaction(db, user)  # Story 12.15
+    operator = _is_operator(user)
     sources_list = []
     for source, project_name in rows:
-        row = {**_format_source(source, project_name), **capabilities(source)}
-        if source.ingestion_status == "pending":
+        job = latest_job_for_source(db, source.id) if source.ingestion_status in ("approved", "failed") else None
+        row = {**_format_source(source, project_name, job=job, operator=operator), **capabilities(source)}
+        if source.ingestion_status in INBOX_STATUSES:
             row.update(insights(db, source))  # Promem revamp G2: reasons, flags, preview, candidates
         sources_list.append(redact(source, row))
 
@@ -369,11 +410,12 @@ async def list_history(
 
     capabilities = _capabilities(db, user)
     redact = _guest_redaction(db, user)  # Story 12.15
+    operator = _is_operator(user)
     sources_list = []
     for source, project_name, item_count, approved_name, rejected_name in rows:
         job = latest_job_for_source(db, source.id) if source.ingestion_status in ("approved", "failed") else None
         sources_list.append(redact(source, {
-            **_format_source(source, project_name, item_count, approved_name, rejected_name, job),
+            **_format_source(source, project_name, item_count, approved_name, rejected_name, job, operator),
             **capabilities(source),  # Story 12.7
         }))
 
@@ -440,6 +482,7 @@ async def retry_source(
     source.ingestion_status = "approved"
     source.included = True
     source.extraction_error = None
+    source.failure_reason = None  # Story 13.19
     source.approved_by = user.id
     source.approved_at = datetime.utcnow()
     enqueue(db, "process_source", {"source_id": str(source.id)}, source_id=source.id)  # Story 13.2

@@ -104,5 +104,34 @@
     "whatsapp": "WhatsApp {{phone}}",
     "handledBadge": "Handled",
     "handledOn": "Handled on {{date}}"
+  },
+  "health": {
+    "title": "AI and processing",
+    "subtitle": "AI provider credit and meetings that failed in the last 2 weeks, with the real reason. Customers only see the message meant for them.",
+    "credit": "OpenRouter credit",
+    "creditScope": {
+      "account": "account balance",
+      "key": "key limit"
+    },
+    "creditLow": "Credit below US$ {{threshold}}. Top up: OpenRouter reserves each request's maximum cost and refuses long extractions on a low balance.",
+    "creditUnavailable": {
+      "not_openrouter": "The AI provider is not OpenRouter: no credit check.",
+      "no_limit": "No number to show: set OPENROUTER_MANAGEMENT_KEY to see the account balance.",
+      "unauthorized": "OpenRouter refused the key used for the credit check.",
+      "unreachable": "Could not reach OpenRouter right now."
+    },
+    "creditError": "Could not load the credit.",
+    "alerts_one": "{{count}} failure needs the operations team (AI credit or key).",
+    "alerts_other": "{{count}} failures need the operations team (AI credit or key).",
+    "failuresTitle": "Processing failures",
+    "failuresEmpty": "No failures in the last 2 weeks.",
+    "failuresError": "Could not load the failures.",
+    "attempts_one": "{{count}} attempt",
+    "attempts_other": "{{count}} attempts",
+    "source": "Source {{id}}",
+    "evidence": "Extraction evidence",
+    "tokens": "Input {{input}} · output {{output}} tokens · stop: {{stop}}",
+    "outputHead": "Start of the answer",
+    "outputTail": "End of the answer"
   }
 }

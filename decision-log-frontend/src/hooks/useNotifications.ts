@@ -2,11 +2,13 @@
 import { useMutation, useQuery, useQueryClient } from 'react-query'
 import api from '../services/api'
 import { useAuthStore } from '../store/authStore'
+import type { SourceFailure } from '../types/ingestion'
 import type { ItemType, SourceType } from '../types/projectItem'
 
 export interface AppNotification {
   key: string
-  kind: 'pending_source' | 'extracted' | 'milestone'
+  /** Story 13.19: `processed` / `processing_failed` go to the reviewer who approved the source */
+  kind: 'pending_source' | 'extracted' | 'milestone' | 'processed' | 'processing_failed'
   at: string
   read: boolean
   project: { id: string; name: string }
@@ -14,6 +16,8 @@ export interface AppNotification {
   item?: { id: string; type: ItemType; title: string }
   count?: number
   by?: string | null
+  /** processing_failed: customer message key (never the internal reason) */
+  failure?: SourceFailure
 }
 
 export interface NotificationsResponse {
@@ -56,9 +60,9 @@ export function useMarkNotificationsRead() {
 
 /** Where a notification leads. */
 export function notificationHref(n: AppNotification): string {
-  if (n.kind === 'pending_source' && n.source) return `/ingestion?project=${n.project.id}&focus=${n.source.id}`
-  if (n.kind === 'extracted' && n.source?.type === 'meeting') return `/projects/${n.project.id}/meetings/${n.source.id}`
-  if (n.kind === 'extracted') return `/projects/${n.project.id}/history`
+  if ((n.kind === 'pending_source' || n.kind === 'processing_failed') && n.source) return `/ingestion?project=${n.project.id}&focus=${n.source.id}`
+  if ((n.kind === 'extracted' || n.kind === 'processed') && n.source?.type === 'meeting') return `/projects/${n.project.id}/meetings/${n.source.id}`
+  if (n.kind === 'extracted' || n.kind === 'processed') return `/projects/${n.project.id}/history`
   if (n.kind === 'milestone' && n.item) return `/projects/${n.project.id}/milestones?item=${n.item.id}`
   return `/projects/${n.project.id}/overview`
 }

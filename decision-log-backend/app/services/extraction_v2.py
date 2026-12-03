@@ -74,7 +74,16 @@ def build_extraction_prompt(
 
 
 class ExtractionError(Exception):
-    """Meeting extraction failed in a way the user should see (stored as the source's extraction_error)."""
+    """Meeting extraction failed in a way retrying will not fix (stored as the source's extraction_error).
+
+    ``reason``: a ``failure_reasons`` code when one applies (cut off, empty transcript), else ``other``.
+    ``evidence``: token usage and the head / tail of the model output when the model did answer (13.20).
+    """
+
+    def __init__(self, message: str, reason: Optional[str] = None, evidence: Optional[Dict[str, Any]] = None):
+        super().__init__(message)
+        self.reason = reason
+        self.evidence = evidence
 
 
 @dataclass
@@ -103,10 +112,11 @@ def _stream_options(settings) -> Dict[str, Any]:
 
     effort works on both providers; the server-side refusal fallback (beta header + ``fallbacks``)
     only on the Claude API — OpenRouter rejects ``fallbacks: "default"`` (it expects its own array).
+    OpenRouter also gets its provider preferences (13.20: cheapest endpoint first).
     """
-    from app.services.llm_client import supports_server_side_fallback
+    from app.services.llm_client import provider_routing, supports_server_side_fallback
 
-    body: Dict[str, Any] = {"output_config": {"effort": settings.extraction_effort}}
+    body: Dict[str, Any] = {"output_config": {"effort": settings.extraction_effort}, **provider_routing(settings)}
     if not supports_server_side_fallback(settings):
         return {"extra_body": body}
     body["fallbacks"] = "default"
@@ -144,22 +154,36 @@ def run_meeting_extraction(prompt: str, client=None) -> ExtractionResult:
     output_tokens = getattr(usage, "output_tokens", 0) or 0
     logger.info(f"Extraction model={message.model} input_tokens={input_tokens} output_tokens={output_tokens}")
 
+    text = "".join(block.text for block in message.content if getattr(block, "type", None) == "text")
+
+    def evidence() -> Dict[str, Any]:
+        """Story 13.20: kept on the failed job for operators (the model output, not the transcript)."""
+        from app.services.failure_reasons import output_evidence
+
+        return output_evidence(text, input_tokens, output_tokens, message.stop_reason)
+
     if message.stop_reason == "max_tokens":
+        from app.services.failure_reasons import OUTPUT_CUT_OFF
+
         raise ExtractionError(
             f"Extraction output was cut off at the {settings.extraction_max_tokens}-token limit "
-            f"(EXTRACTION_MAX_TOKENS); the meeting may be too long for one request"
+            f"(EXTRACTION_MAX_TOKENS); the meeting may be too long for one request",
+            reason=OUTPUT_CUT_OFF,
+            evidence=evidence(),
         )
     if message.stop_reason == "refusal":
         details = getattr(message, "stop_details", None)
-        raise ExtractionError(f"The model declined the extraction ({getattr(details, 'category', None) or 'no category'})")
+        raise ExtractionError(
+            f"The model declined the extraction ({getattr(details, 'category', None) or 'no category'})",
+            evidence=evidence(),
+        )
 
-    text = "".join(block.text for block in message.content if getattr(block, "type", None) == "text")
     try:
         data = json.loads(_strip_code_fence(text))
     except json.JSONDecodeError as e:
-        raise ExtractionError(f"Model response is not valid JSON: {e.msg} at character {e.pos}") from e
+        raise ExtractionError(f"Model response is not valid JSON: {e.msg} at character {e.pos}", evidence=evidence()) from e
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
-        raise ExtractionError('Model response has no "items" list')
+        raise ExtractionError('Model response has no "items" list', evidence=evidence())
 
     items = [v for v in (_validate_item(i) for i in data["items"] if isinstance(i, dict)) if v]
     summary = data.get("meeting_summary")
@@ -183,7 +207,9 @@ def extract_meeting(
 ) -> ExtractionResult:
     """Extract project items and a meeting summary from a meeting transcript (Story 7.11)."""
     if not transcript_text.strip():
-        raise ExtractionError("The meeting has no transcript text to extract from")
+        from app.services.failure_reasons import EMPTY_TRANSCRIPT
+
+        raise ExtractionError("The meeting has no transcript text to extract from", reason=EMPTY_TRANSCRIPT)
     prompt = build_extraction_prompt(
         transcript_text=transcript_text,
         meeting_title=meeting_title,

@@ -68,6 +68,31 @@ def response_text(response) -> str:
     return "".join(parts)
 
 
+PROVIDER_SORTS = ("price", "throughput", "latency")
+
+
+def provider_routing(settings=None) -> Dict[str, Any]:
+    """OpenRouter provider preferences for the request body (Story 13.20); empty for the Claude API.
+
+    ``{"provider": {"sort": "price"}}`` makes OpenRouter try the cheapest endpoint of the model first
+    (docs: openrouter.ai/docs/features/provider-routing — the ``provider`` object is accepted by the
+    Messages API too). Opus 5.5 costs 2× on the Anthropic endpoint against Bedrock / Vertex / Azure.
+    ``OPENROUTER_PROVIDER_SORT`` empty turns it off (OpenRouter's default load balancing).
+    """
+    s = _settings(settings)
+    sort = (getattr(s, "openrouter_provider_sort", "") or "").strip().lower()
+    if s.llm_provider != OPENROUTER or sort not in PROVIDER_SORTS:
+        return {}
+    return {"provider": {"sort": sort}}
+
+
+def request_extras(settings=None) -> Dict[str, Any]:
+    """``extra_body`` keyword for a ``messages.create`` call: the provider preferences on OpenRouter,
+    nothing on the Claude API (so those calls stay exactly as they were)."""
+    body = provider_routing(settings)
+    return {"extra_body": body} if body else {}
+
+
 def supports_server_side_fallback(settings=None) -> bool:
     """Only the Claude API knows the server-side refusal fallback (beta header + ``fallbacks``)."""
     return _settings(settings).llm_provider == ANTHROPIC

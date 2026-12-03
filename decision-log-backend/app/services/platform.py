@@ -2,18 +2,21 @@
 
 The operator sees **counts only**, never tenant content (Rami, 2026-10-14): name, slug, status,
 created date, member / project counts, last activity, and the member list (name, email, role).
-No project, meeting or item data leaves this module.
+No project, meeting or item data leaves this module — except, by Story 13.20's decision, the
+evidence of a failed extraction (token usage and the head / tail of the model's output) that the
+operator needs to diagnose it.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.database.models import Lead, Organization, OrganizationInvitation, OrganizationMember, Project, Source, User
+from app.database.models import Job, Lead, Organization, OrganizationInvitation, OrganizationMember, Project, Source, User
 from app.services import invitations as inv
+from app.services.failure_reasons import OPERATOR_ALERT, OTHER
 from app.services.organizations import ORGANIZATION_STATUSES, list_members
 
 
@@ -182,4 +185,46 @@ def set_lead_handled(db: Session, lead_id, handled: bool, user) -> dict:
     lead.handled_by = user.id if handled else None
     db.commit()
     return _lead(lead, user.name if handled else None)
+
+
+# ─── Stories 13.19 / 13.20: processing failures and alerts ──────────────────
+
+FAILURE_WINDOW = timedelta(days=14)
+
+
+def processing_failures(db: Session, limit: int = 50) -> List[dict]:
+    """Sources that failed processing in the last two weeks, newest first, with the real reason code,
+    the raw error and the evidence of a failed extraction (token usage, head / tail of the model
+    output). No title or transcript: the organization, a short id and the time identify the case.
+    ``alert`` marks platform problems (credits, key) the operator must fix."""
+    since = datetime.utcnow() - FAILURE_WINDOW
+    rows = (
+        db.query(Source, Organization.name)
+        .outerjoin(Organization, Organization.id == Source.owner_organization_id)
+        .filter(Source.ingestion_status == "failed", Source.updated_at >= since)
+        .order_by(Source.updated_at.desc())
+        .limit(limit)
+        .all()
+    )
+    failures = []
+    for source, organization in rows:
+        job = (
+            db.query(Job)
+            .filter(Job.source_id == source.id, Job.type == "process_source")
+            .order_by(Job.created_at.desc())
+            .first()
+        )
+        reason = source.failure_reason or OTHER
+        failures.append({
+            "source_id": str(source.id),
+            "organization": organization,
+            "source_type": source.source_type,
+            "failed_at": _iso(job.updated_at if job else source.updated_at),
+            "reason": reason,
+            "alert": reason in OPERATOR_ALERT,
+            "error": (source.extraction_error or "")[:500] or None,
+            "attempts": job.attempts if job else None,
+            "evidence": job.failure_evidence if job else None,
+        })
+    return failures
 

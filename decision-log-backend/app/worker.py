@@ -24,8 +24,7 @@ from app.config import settings
 from app.database.models import Source
 from app.services import candidate_preview as _candidate_preview  # noqa: F401  Promem revamp G2: queues a preview for each new pending source
 from app.database.session import SessionLocal
-from app.services import jobs
-from app.services.extraction_v2 import ExtractionError
+from app.services import failure_reasons, jobs
 
 logger = logging.getLogger("app.worker")
 
@@ -87,16 +86,15 @@ HANDLERS: Dict[str, Callable[[dict], None]] = {
     "transcribe": _not_implemented("14.1"),
 }
 
-# Errors that retrying will not fix: the job fails immediately
-PERMANENT_ERRORS = (jobs.PermanentJobError, ExtractionError, KeyError, ValueError)
 
-
-def _mark_source_failed(db: Session, source_id, error: str) -> None:
+def _mark_source_failed(db: Session, source_id, error: str, reason: str = failure_reasons.OTHER) -> None:
     source = db.query(Source).filter(Source.id == source_id).first()
     if source and source.ingestion_status != "processed":
         source.ingestion_status = "failed"
         source.extraction_error = error[:2000]
+        source.failure_reason = reason  # Story 13.19
         db.commit()
+        failure_reasons.alert_operator(source_id, reason)
 
 
 def run_once(worker_id: str, session_factory=SessionLocal) -> bool:
@@ -120,10 +118,13 @@ def run_once(worker_id: str, session_factory=SessionLocal) -> bool:
         except Exception as e:  # noqa: BLE001 — every failure is recorded on the job
             db.rollback()
             error = str(e) or e.__class__.__name__
-            finally_failed = jobs.mark_failed(db, job, error, retryable=not isinstance(e, PERMANENT_ERRORS))
-            logger.warning(f"Job {job.id} failed ({'final' if finally_failed else 'will retry'}): {error}")
+            failure = failure_reasons.classify(e)  # Story 13.20: only 429 / 5xx / network errors retry
+            if getattr(e, "evidence", None):
+                job.failure_evidence = e.evidence
+            finally_failed = jobs.mark_failed(db, job, error, retryable=not failure.permanent)
+            logger.warning(f"Job {job.id} failed ({'final' if finally_failed else 'will retry'}, {failure.reason}): {error}")
             if finally_failed and job.source_id:
-                _mark_source_failed(db, job.source_id, error)
+                _mark_source_failed(db, job.source_id, error, failure.reason)
             return True
         jobs.mark_succeeded(db, job)
         logger.info(f"Job {job.id} succeeded")
