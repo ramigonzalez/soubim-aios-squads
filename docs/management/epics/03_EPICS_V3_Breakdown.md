@@ -163,6 +163,7 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 | 13.19 | Ingestão: Progress Feedback and Visible Failures | M | High | Draft |
 | 13.20 | Extraction Robustness and Cost Guards | S | High | Draft |
 | 13.21 | Non-blocking Fathom Downloads; Remove "Gerar prévia" | M | Medium | Draft |
+| 13.22 | Meeting Viewer Fixes: Video, Item Panel, Summary, Review Wording | S | High | Draft |
 
 ### Agent Assignment
 
