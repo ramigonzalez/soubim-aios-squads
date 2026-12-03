@@ -5,6 +5,13 @@
 .env.local
 .env.development
 .env.prod
+# Backend secrets (the frontend's .env.production is public and stays tracked)
+decision-log-backend/.env.production
+# Eval-only API key, local (separate OpenRouter key so eval spend is tracked apart)
+.env.eval
+
+# Local eval data: real meeting transcripts, never in the public repo
+data/
 
 # SQLite development database
 decisionlog_dev.db
