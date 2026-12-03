@@ -145,6 +145,26 @@ class TestPrompt:
         assert "`1:20:05` means 01:20:05" in prompt
         assert "uncertain speaker" in prompt and '"who": "Beatriz / Carla"' in prompt
 
+    def test_prompt_asks_for_a_scannable_summary(self):
+        """Story 13.22: a context line, then "Decisões" / "Pendências" as `- ` lists, in the transcript's language."""
+        prompt = extraction_v2.build_extraction_prompt(transcript_text=TRANSCRIPT)
+        assert '"Decisões"' in prompt and '"Pendências"' in prompt
+        assert "one `- ` line per main decision" in prompt
+        assert "Leave out a heading and its list when there is nothing for it" in prompt
+        assert "no bullet points" not in prompt
+        # the example is still a JSON string, laid out with newlines
+        example = prompt.split("```json\n", 1)[1].split("\n```", 1)[0]
+        summary = json.loads(example)["meeting_summary"]
+        assert isinstance(summary, str)
+        assert summary.split("\n")[2:4] == ["Decisions", "- Steel frame instead of concrete, keeping the column grid"]
+
+    def test_multi_line_summary_keeps_its_lines(self):
+        """Story 13.22: only the ends are trimmed, so the viewer can render the lines and lists."""
+        summary = "Reunião sobre o hall.\n\nDecisões\n- Granito da calçada no hall\n\nPendências\n- Beatriz envia as esquadrias"
+        output = {**OUTPUT, "meeting_summary": f"  {summary}\n"}
+        result = run_meeting_extraction("p", client=FakeClient(_message(json.dumps(output))))
+        assert result.meeting_summary == summary
+
 
 @pytest.fixture
 def approved_meeting(db_session: Session) -> Source:

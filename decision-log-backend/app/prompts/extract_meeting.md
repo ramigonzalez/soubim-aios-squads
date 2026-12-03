@@ -79,7 +79,15 @@ Use ONLY these discipline identifiers:
 
 ## Meeting Summary
 
-Besides the items, return `meeting_summary`: 3-5 sentences summarizing the meeting for someone who missed it — the main subjects, the decisions taken and the pending actions, based on the items you extracted. Plain text, no bullet points.
+Besides the items, return `meeting_summary` for someone who missed the meeting, based on the items you extracted. It is one string, laid out with newlines (`\n`) so it can be scanned:
+
+1. One short context line: what the meeting was about (one sentence).
+2. A blank line, then the heading "Decisões" on its own line, then one `- ` line per main decision.
+3. A blank line, then the heading "Pendências" on its own line, then one `- ` line per pending action, with the owner and the deadline when known.
+
+- Each `- ` line is short (at most ~15 words) and says one thing. No sub-items, no other Markdown (no `#`, `**`, numbering).
+- Leave out a heading and its list when there is nothing for it (no decisions, or no pending actions).
+- Write the headings in the transcript's language: "Decisões" / "Pendências" for Portuguese, "Decisions" / "Open items" for English.
 
 ## Discipline Inference Rules
 
@@ -99,7 +107,7 @@ Return a JSON object with the meeting summary and the extracted items:
 
 ```json
 {
-  "meeting_summary": "Structural review of Tower B. The team switched the frame from concrete to steel after the seismic analysis, and Carlos will send revised calculations by Friday.",
+  "meeting_summary": "Structural review of Tower B after the seismic analysis.\n\nDecisions\n- Steel frame instead of concrete, keeping the column grid\n\nOpen items\n- Carlos sends the revised structural calculations by Friday",
   "items": [
     {
       "item_type": "decision",
