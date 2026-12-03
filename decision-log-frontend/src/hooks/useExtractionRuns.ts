@@ -4,8 +4,10 @@
  */
 import { useMutation, useQuery, useQueryClient } from 'react-query'
 import api from '../services/api'
+import type { RunMetrics } from './usePlatform'
 
-export interface ExtractionRun {
+/** Story 13.23: duration, model calls and cost (real when the provider returned it) on every run. */
+export interface ExtractionRun extends RunMetrics {
   id: string
   version: number
   model: string | null

@@ -39,6 +39,12 @@ export function formatDayShortYear(value: DateInput): string {
   return d ? format(d, 'dd/MM/yy', { locale: locale() }) : ''
 }
 
+/** US$ amounts in mono contexts: "$0.66"; under one cent keeps 4 decimals ("$0.0042"). Story 13.23. */
+export function formatUsd(value: number): string {
+  const digits = value > 0 && value < 0.01 ? 4 : 2
+  return value.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
 /** "02/03 às 14:00" (24 h). */
 export function formatDayTime(value: DateInput): string {
   const d = toDate(value)

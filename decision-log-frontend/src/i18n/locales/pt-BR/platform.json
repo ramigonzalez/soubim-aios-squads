@@ -107,7 +107,7 @@
   },
   "health": {
     "title": "IA e processamento",
-    "subtitle": "Crédito do provedor de IA e reuniões que falharam nas últimas 2 semanas, com o motivo real. Os clientes veem só a mensagem para eles.",
+    "subtitle": "Crédito do provedor de IA, custo das extrações e reuniões que falharam nas últimas 2 semanas, com o motivo real. Os clientes veem só a mensagem para eles. Aparecem títulos de reuniões, nunca a transcrição.",
     "credit": "Crédito OpenRouter",
     "creditScope": {
       "account": "saldo da conta",
@@ -133,5 +133,47 @@
     "tokens": "Entrada {{input}} · saída {{output}} tokens · parada: {{stop}}",
     "outputHead": "Início da resposta",
     "outputTail": "Fim da resposta"
+  },
+  "costs": {
+    "title": "Extrações e custo",
+    "windowLabel": "Período dos totais",
+    "window7": "7 dias",
+    "window30": "30 dias",
+    "totalsLabel": "Totais de extração do período",
+    "extractions": "Extrações",
+    "meetingsNote_one": "{{count}} reunião",
+    "meetingsNote_other": "{{count}} reuniões",
+    "failedNote_one": "{{count}} falhou",
+    "failedNote_other": "{{count}} falharam",
+    "total": "Custo total",
+    "estimatedNote_one": "inclui {{count}} custo estimado",
+    "estimatedNote_other": "inclui {{count}} custos estimados",
+    "average": "Custo médio por reunião",
+    "escalated": "Precisaram de 2ª chamada",
+    "escalatedNote_one": "{{count}} extração cortada e refeita com limite maior",
+    "escalatedNote_other": "{{count}} extrações cortadas e refeitas com limite maior",
+    "error": "Não foi possível carregar as extrações.",
+    "empty": "Nenhuma extração nos últimos 30 dias.",
+    "tableCaption": "Extrações recentes com duração, chamadas ao modelo, tokens, custo e resultado",
+    "columns": {
+      "date": "Data",
+      "meeting": "Reunião",
+      "model": "Modelo",
+      "duration": "Duração",
+      "calls": "Chamadas",
+      "tokensHeader": "Tokens",
+      "cost": "Custo",
+      "result": "Resultado"
+    },
+    "tokens": "entrada {{input}} · saída {{output}} · raciocínio {{thinking}}",
+    "source": {
+      "actual": "real (OpenRouter)",
+      "estimated": "estimado"
+    },
+    "costUnknown": "custo desconhecido",
+    "completed": "Concluída",
+    "failed": "Falhou",
+    "untitled": "Sem título",
+    "note": "Custo real quando o provedor informa; senão, estimado pela tabela de preços. Uma resposta cortada é cobrada e conta no custo. Raciocínio = saída menos o JSON estimado pelo tamanho do texto."
   }
 }

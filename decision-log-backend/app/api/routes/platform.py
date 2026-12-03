@@ -2,7 +2,8 @@
 
 Every endpoint needs ``users.is_platform_operator`` (403 otherwise, router dependency). The operator
 belongs to no organization and gets no access to tenant data: these endpoints return counts and
-member lists only, never projects, meetings or items.
+member lists only, never projects, meetings or items — except failure evidence (13.20) and the
+meeting title / project name of each extraction's run metrics (13.23). Never transcript text.
 """
 
 from typing import Literal
@@ -60,6 +61,13 @@ def update_lead(lead_id: UUID, body: LeadUpdate, db: Session = Depends(get_db), 
 def list_processing_failures(db: Session = Depends(get_db)):
     """Stories 13.19 / 13.20: failed sources with the real reason, error and extraction evidence."""
     return {"failures": platform.processing_failures(db)}
+
+
+@router.get("/extraction-metrics")
+def extraction_metrics(db: Session = Depends(get_db)):
+    """Story 13.23: recent extractions with duration, calls, tokens and cost (real or estimated), and
+    totals for the last 7 and 30 days. Meeting title and project / organization names; no transcript."""
+    return platform.extraction_metrics(db)
 
 
 @router.get("/llm-credits")

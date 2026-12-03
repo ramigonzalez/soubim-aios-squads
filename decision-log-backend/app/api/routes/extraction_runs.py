@@ -12,9 +12,9 @@ from app.config import settings
 from app.database.models import ExtractionRun, ProjectItem, User
 from app.database.session import get_db
 from app.services.access import ADMIN, has_access, project_access_level, require_source_access, visible_items_filter
-from app.services.extraction_runs import activate_run
+from app.services.extraction_cost import estimate_cost
+from app.services.extraction_runs import activate_run, run_metrics
 from app.services.jobs import enqueue, latest_job_for_source
-from app.services.llm_client import lookup_pricing
 
 router = APIRouter()
 
@@ -28,15 +28,7 @@ def _calculate_extraction_cost(model: Optional[str], input_tokens: Optional[int]
     (anthropic/claude-opus-5.5) map to the same entry (Story 13.17).
     Returns None if model or tokens are missing / model not in pricing table.
     """
-    if not model or input_tokens is None or output_tokens is None:
-        return None
-    pricing = lookup_pricing(model, settings.model_pricing)
-    if not pricing:
-        return None
-    # Cost = (input_tokens / 1M) * input_price + (output_tokens / 1M) * output_price
-    input_cost = (input_tokens / 1_000_000) * pricing["input"]
-    output_cost = (output_tokens / 1_000_000) * pricing["output"]
-    return round(input_cost + output_cost, 5)  # round to 5 decimal places for clarity
+    return estimate_cost(model, input_tokens, output_tokens, settings.model_pricing)
 
 
 def _runs_payload(db: Session, source, user) -> dict:
@@ -81,6 +73,8 @@ def _runs_payload(db: Session, source, user) -> dict:
                 "input_tokens": r.input_tokens,
                 "output_tokens": r.output_tokens,
                 "estimated_cost_usd": _calculate_extraction_cost(r.model, r.input_tokens, r.output_tokens),  # Story 13.6
+                # Story 13.23: duration, calls, thinking tokens, cost (real when the provider returned it)
+                **run_metrics(r),
                 "item_count": sum(counts.get(str(r.id), {}).values()),
                 "counts_by_type": counts.get(str(r.id), {}),
             }
@@ -113,6 +107,8 @@ async def activate_extraction_run(
     )
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Extraction run not found")
+    if run.status == "failed":  # Story 13.23: kept for its metrics, it has no items
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A failed extraction cannot be used")
     try:
         activate_run(db, source, run)
     except Exception:
