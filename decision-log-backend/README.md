@@ -20,8 +20,8 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 # Set up environment variables
-cp .env.example .env
-# Edit .env with your database credentials and API keys
+cp .env.development.example .env.development
+# Edit .env.development (the only env file the backend reads locally)
 ```
 
 ### Database Setup
@@ -100,7 +100,7 @@ mypy app
 
 ## Environment Variables
 
-See `.env.example` for all required variables:
+See `.env.development.example` for all variables. The main ones:
 - `DATABASE_URL` - PostgreSQL connection string
 - `JWT_SECRET_KEY` - Secret key for JWT tokens
 - `ANTHROPIC_API_KEY` - Anthropic API key
