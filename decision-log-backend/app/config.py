@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # needs a management key). Without it the platform page shows the API key's own limit, if any.
     openrouter_management_key: Optional[str] = None
     llm_credit_warning_usd: float = 5.0  # platform page warns below this
+    # Local only, never on Railway: a separate OpenRouter key for eval scripts, so eval spend shows
+    # apart from production. The app never uses it.
+    openrouter_eval_api_key: Optional[str] = None
     # Story 7.11: one model setting for every Claude call (extraction, summaries, email, documents).
     # With LLM_PROVIDER=openrouter use the OpenRouter id, e.g. anthropic/claude-opus-5.5 (13.17).
     llm_model: str = "claude-opus-5-5"
@@ -123,6 +126,8 @@ class Settings(BaseSettings):
     # Jobs run at the same time in one worker process (`python -m app.worker`), so an import never
     # waits behind a long extraction. Each needs a database connection; keep it small.
     worker_concurrency: int = Field(default=2, ge=1, le=16)
+    worker_poll_seconds: float = 2.0  # how long an idle lane waits before checking the queue again
+    max_document_size_mb: int = 10  # document upload limit
 
     # --- Rate limiting (Story 13.11) ---
     rate_limit_enabled: bool = True

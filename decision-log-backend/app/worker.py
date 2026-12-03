@@ -28,7 +28,7 @@ from app.services import failure_reasons, jobs
 
 logger = logging.getLogger("app.worker")
 
-POLL_SECONDS = float(os.getenv("WORKER_POLL_SECONDS", "2"))
+POLL_SECONDS = settings.worker_poll_seconds
 STALE_CHECK_SECONDS = 60
 
 
