@@ -4,7 +4,9 @@ The operator sees **counts only**, never tenant content (Rami, 2026-10-14): name
 created date, member / project counts, last activity, and the member list (name, email, role).
 No project, meeting or item data leaves this module — except, by Story 13.20's decision, the
 evidence of a failed extraction (token usage and the head / tail of the model's output) that the
-operator needs to diagnose it.
+operator needs to diagnose it, and, by Story 13.23's decision (Rami, 2026-12-03), the meeting title
+and project name of each extraction in the run metrics table, so the operator can tell what cost what.
+Never transcript text, items or summaries.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -14,7 +16,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.database.models import Job, Lead, Organization, OrganizationInvitation, OrganizationMember, Project, Source, User
+from app.database.models import ExtractionRun, Job, Lead, Organization, OrganizationInvitation, OrganizationMember, Project, Source, User
 from app.services import invitations as inv
 from app.services.failure_reasons import OPERATOR_ALERT, OTHER
 from app.services.organizations import ORGANIZATION_STATUSES, list_members
@@ -228,3 +230,69 @@ def processing_failures(db: Session, limit: int = 50) -> List[dict]:
         })
     return failures
 
+
+# ─── Story 13.23: extraction run metrics ─────────────────────────────────────
+
+METRICS_WINDOWS = {"7d": timedelta(days=7), "30d": timedelta(days=30)}
+
+
+def _window_totals(runs: List[dict]) -> dict:
+    """Totals of a window: extractions, total cost, average cost per meeting, share escalated."""
+    count = len(runs)
+    costs = [r["cost_usd"] for r in runs if r["cost_usd"] is not None]
+    total = round(sum(costs), 4)
+    meetings = len({r["source_id"] for r in runs})
+    escalated = sum(1 for r in runs if (r["model_calls"] or 0) >= 2)
+    return {
+        "extractions": count,
+        "meetings": meetings,
+        "failed": sum(1 for r in runs if r["status"] == "failed"),
+        "total_cost_usd": total,
+        "avg_cost_per_meeting_usd": round(total / meetings, 4) if meetings else None,
+        "escalated": escalated,
+        "escalated_share": round(escalated / count, 4) if count else None,
+        "estimated_runs": sum(1 for r in runs if r["cost_source"] == "estimated"),
+        "unknown_cost_runs": count - len(costs),
+    }
+
+
+def extraction_metrics(db: Session, limit: int = 50, now: Optional[datetime] = None) -> dict:
+    """Recent model extractions (newest first, last 30 days) with duration, calls, tokens, cost and
+    its source, and the totals for the last 7 and 30 days. Runs without a model call (items
+    imported by script) are left out. Meeting title and project / organization names only."""
+    from app.services.extraction_runs import run_metrics
+
+    now = now or datetime.utcnow()
+    since = now - max(METRICS_WINDOWS.values())
+    rows = (
+        db.query(ExtractionRun, Source.title, Source.source_type, Project.name, Organization.name)
+        .join(Source, Source.id == ExtractionRun.source_id)
+        .outerjoin(Project, Project.id == Source.project_id)
+        .outerjoin(Organization, Organization.id == func.coalesce(Source.owner_organization_id, Project.owner_organization_id))
+        .filter(ExtractionRun.created_at >= since, ExtractionRun.input_tokens.isnot(None))
+        .order_by(ExtractionRun.created_at.desc())
+        .all()
+    )
+    runs, created = [], []
+    for run, title, source_type, project, organization in rows:
+        created.append(_naive_utc(run.created_at))
+        runs.append({
+            "id": str(run.id),
+            "source_id": str(run.source_id),
+            "created_at": _iso(run.created_at),
+            "meeting_title": title,
+            "source_type": source_type,
+            "project": project,
+            "organization": organization,
+            "model": run.model,
+            "version": run.version,
+            "status": run.status,
+            "input_tokens": run.input_tokens,
+            "output_tokens": run.output_tokens,
+            **run_metrics(run),
+        })
+    totals = {
+        name: _window_totals([r for r, at in zip(runs, created) if at >= now - window])
+        for name, window in METRICS_WINDOWS.items()
+    }
+    return {"runs": runs[:limit], "totals": totals}

@@ -97,6 +97,7 @@ def process_approved_source(
                 input_tokens=result.input_tokens,
                 output_tokens=result.output_tokens,
                 created_by=created_by,
+                metrics=result.metrics,  # Story 13.23
             )
             for item_data in result.items:
                 db.add(build_project_item(source, item_data, run.id))
@@ -134,6 +135,7 @@ def process_approved_source(
     except Exception as e:
         logger.error(f"Error processing source {source_id}: {e}")
         db.rollback()
+        _record_failed_run(db, source_id, e, created_by)
         if raise_errors:
             raise
         # Story 7.9: Set failed status so UI can show error + retry
@@ -151,3 +153,25 @@ def process_approved_source(
             db.rollback()
     finally:
         db.close()
+
+
+def _record_failed_run(db, source_id: str, exc: Exception, created_by: Optional[str]) -> None:
+    """Story 13.23: an extraction that failed after the model answered is kept as a failed run with
+    its duration, calls, tokens and cost (they were billed). Failures before any answer (empty
+    transcript, 402, network) record nothing. Never hides the original error."""
+    from app.services.extraction_runs import record_failed_run
+    from app.services.extraction_v2 import metrics_of
+    from app.services.failure_reasons import classify
+
+    metrics = metrics_of(exc)
+    if metrics is None or not metrics.calls:
+        return
+    try:
+        source = db.query(Source).filter(Source.id == source_id).first()
+        if source is None:
+            return
+        record_failed_run(db, source, metrics, classify(exc).reason, created_by=created_by)
+        db.commit()
+    except Exception as record_err:  # noqa: BLE001 — the extraction error matters more
+        logger.error(f"Could not record the failed extraction run of source {source_id}: {record_err}")
+        db.rollback()

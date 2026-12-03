@@ -28,7 +28,10 @@ def _settings(provider, anthropic_key="sk-ant-test", openrouter_key="sk-or-test"
         openrouter_api_key=openrouter_key,
         openrouter_base_url=base_url,
         llm_model="claude-opus-5-5" if provider == "anthropic" else "anthropic/claude-opus-5.5",
-        extraction_max_tokens=64000,
+        extraction_max_tokens_base=8000,
+        extraction_max_tokens_factor=0.55,
+        extraction_max_tokens_min=24000,
+        extraction_max_tokens_max=48000,
         extraction_effort="high",
     )
 
@@ -54,6 +57,9 @@ class FakeAnthropic:
 
             def __exit__(self, *exc):
                 return False
+
+            def __iter__(self):
+                return iter(())
 
             def get_final_message(self):
                 return SimpleNamespace(
@@ -185,9 +191,12 @@ class TestProviderRouting:
 
 class TestExtractionDefaults:
     def test_defaults_match_production(self):
-        """Story 13.20: medium effort and a 24k output cap (worst case documented in DEPLOYMENT_RAILWAY.md)."""
+        """Story 13.20: medium effort. Story 13.23: the dynamic cap's defaults from the calibration eval
+        (worst case documented in DEPLOYMENT_RAILWAY.md); the fixed EXTRACTION_MAX_TOKENS is gone."""
         assert Settings.model_fields["extraction_effort"].default == "medium"
-        assert Settings.model_fields["extraction_max_tokens"].default == 24000
+        defaults = {k: Settings.model_fields[f"extraction_max_tokens_{k}"].default for k in ("base", "factor", "min", "max")}
+        assert defaults == {"base": 8000, "factor": 0.55, "min": 24000, "max": 48000}
+        assert "extraction_max_tokens" not in Settings.model_fields
 
 
 class TestStartupKeyCheck:

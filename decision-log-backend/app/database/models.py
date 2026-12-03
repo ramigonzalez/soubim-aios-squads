@@ -946,6 +946,17 @@ class ExtractionRun(Base):
     meeting_summary = Column(Text)  # restored to Source.ai_summary when the run is activated
     raw_output = Column(JSONType)  # validated items as extracted: {"items": [...]}
     is_active = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    # Story 13.23: run metrics, for completed and failed runs (status "failed": never active, no items).
+    # input_tokens / output_tokens above are the totals of every call.
+    started_at = Column(UTCDateTime)
+    finished_at = Column(UTCDateTime)
+    model_calls = Column(Integer)  # 1, or 2 when a cut-off answer was retried at the higher cap
+    # per call: max_tokens, input/output tokens, json_tokens (estimated), thinking_tokens,
+    # stop_reason, duration_ms, cost_usd, cost_source
+    calls = Column(JSONType)
+    cost_usd = Column(Float)  # total of every call; a cut-off call is billed too
+    cost_source = Column(String(20))  # "actual" (provider) | "estimated" (MODEL_PRICING)
+    failure_reason = Column(String(40))  # failure_reasons code of a failed run
 
     source = relationship("Source")
 

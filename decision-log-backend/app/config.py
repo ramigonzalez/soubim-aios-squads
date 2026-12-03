@@ -38,9 +38,14 @@ class Settings(BaseSettings):
     # Story 7.11: one model setting for every Claude call (extraction, summaries, email, documents).
     # With LLM_PROVIDER=openrouter use the OpenRouter id, e.g. anthropic/claude-opus-5.5 (13.17).
     llm_model: str = "claude-opus-5-5"
-    # Story 13.20: a 98-min meeting needs 11-16k output tokens; 24k caps a runaway answer (64k once
-    # cost US$ 1.52 for nothing). Effort "high" was the likely cause. Matches production (2026-12-02).
-    extraction_max_tokens: int = 24000
+    # Story 13.23: output cap per meeting = clamp(BASE + FACTOR x estimated input tokens, MIN, MAX)
+    # (replaces the fixed EXTRACTION_MAX_TOKENS). Output = thinking + JSON; at effort medium it was
+    # 0.37-0.47 x input in the 2026-12-03 calibration eval, and a fixed 24k cut a 51k-token meeting off.
+    # A cut-off answer is retried once at MAX; MAX also stops a runaway answer (64k once cost US$ 1.52).
+    extraction_max_tokens_base: int = Field(default=8000, ge=0)
+    extraction_max_tokens_factor: float = Field(default=0.55, ge=0)
+    extraction_max_tokens_min: int = Field(default=24000, ge=1)
+    extraction_max_tokens_max: int = Field(default=48000, ge=1)
     extraction_effort: str = "medium"
     # Promem revamp G2: small model for the ingestion preview ("O que deve entrar no projeto")
     # made when a source arrives; the full extraction still runs after approval.
@@ -158,6 +163,12 @@ class Settings(BaseSettings):
         if value and value not in PROVIDER_SORTS:
             raise ValueError(f"OPENROUTER_PROVIDER_SORT must be one of {', '.join(PROVIDER_SORTS)} or empty")
         return value
+
+    @model_validator(mode="after")
+    def _check_extraction_cap(self):
+        if self.extraction_max_tokens_min > self.extraction_max_tokens_max:
+            raise ValueError("EXTRACTION_MAX_TOKENS_MIN must not be above EXTRACTION_MAX_TOKENS_MAX")
+        return self
 
     @model_validator(mode="after")
     def _require_llm_provider_key(self):

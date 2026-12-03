@@ -68,16 +68,27 @@ def _message(text: str, stop_reason: str = "end_turn", **extra):
 
 
 class FakeClient:
-    """Mimics client.messages.stream(...) as a context manager with get_final_message()."""
+    """Mimics client.messages.stream(...) as a context manager: iterable events, get_final_message().
 
-    def __init__(self, message):
-        self.message = message
+    ``message`` may be a list: one message per call, the last one repeated (Story 13.23 escalation).
+    ``events``: stream events per call (e.g. an OpenRouter message_delta carrying usage.cost).
+    """
+
+    def __init__(self, message, events=None):
+        self.replies = list(message) if isinstance(message, list) else [message]
+        self.events = events or []
         self.calls = []
         self.messages = self
 
+    @property
+    def message(self):
+        return self.replies[0]
+
     def stream(self, **kwargs):
         self.calls.append(kwargs)
-        client = self
+        n = len(self.calls) - 1
+        reply = self.replies[min(n, len(self.replies) - 1)]
+        events = self.events[n] if n < len(self.events) else []
 
         class _Stream:
             def __enter__(self):
@@ -86,8 +97,11 @@ class FakeClient:
             def __exit__(self, *exc):
                 return False
 
+            def __iter__(self):
+                return iter(events)
+
             def get_final_message(self):
-                return client.message
+                return reply
 
         return _Stream()
 
@@ -107,7 +121,7 @@ class TestRunMeetingExtraction:
 
         call = client.calls[0]
         assert call["model"] == settings.llm_model
-        assert call["max_tokens"] == settings.extraction_max_tokens
+        assert call["max_tokens"] == settings.extraction_max_tokens_min  # a short prompt gets the minimum cap (13.23)
         assert call["messages"] == [{"role": "user", "content": "the prompt"}]
         assert call["extra_body"]["output_config"] == {"effort": settings.extraction_effort}
         assert call["extra_body"]["fallbacks"] == "default"

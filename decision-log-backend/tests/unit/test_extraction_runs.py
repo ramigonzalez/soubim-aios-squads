@@ -135,8 +135,10 @@ class TestRunsCreatedByExtraction:
         with pytest.raises(extraction_v2.ExtractionError):
             extract(meeting, {"nope": 1}, re_extract=True, raise_errors=True)
         db_session.expire_all()
-        (r,) = runs_of(db_session, meeting)
+        r, failed = runs_of(db_session, meeting)  # Story 13.23: the failed attempt is kept for its metrics
         assert r.is_active and db_session.get(Source, meeting.id).ingestion_status == "processed"
+        assert (failed.status, failed.is_active, failed.failure_reason) == ("failed", False, "other")
+        assert db_session.query(ProjectItem).filter(ProjectItem.extraction_run_id == failed.id).count() == 0
 
     def test_import_script_path_creates_runs(self, db_session, meeting):
         import_items(db_session, meeting, output("A")["items"], meeting_summary="S1", model="claude-x")
