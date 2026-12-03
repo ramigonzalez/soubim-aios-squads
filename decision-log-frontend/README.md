@@ -13,9 +13,8 @@ React 18 + TypeScript frontend for DecisionLog - AI-Powered Architectural Decisi
 # Install dependencies
 npm install
 
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your API base URL
+# No env file needed locally: the API defaults to http://localhost:8000/api
+# (set VITE_API_BASE_URL in .env.local to point elsewhere)
 ```
 
 ### Running Development Server
@@ -76,10 +75,7 @@ npm run test:coverage       # Coverage report
 
 ## Environment Variables
 
-See `.env.example` for required variables:
-- `VITE_API_BASE_URL` - Backend API URL (default: http://localhost:8000/api)
-- `VITE_SENTRY_DSN` - Sentry error tracking
-- `VITE_ENVIRONMENT` - Environment (development, production)
+- `VITE_API_BASE_URL` - Backend API URL (default: http://localhost:8000/api). Production value: `.env.production` (committed, public).
 
 ## Key Technologies
 
