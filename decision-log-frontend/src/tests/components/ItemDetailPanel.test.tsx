@@ -40,7 +40,10 @@ function renderPanel(target: ProjectItem, canReview = true) {
 }
 
 const reviewBlock = (label = 'Revisão') => screen.getByRole('heading', { name: label }).closest('section')!
-const buttonNames = (el: HTMLElement) => within(el).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
+// the label without the keyboard hint (Story 13.24 adds C / E / D <kbd> hints)
+const label = (b: HTMLElement) =>
+  b.getAttribute('aria-label') ?? [...b.childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent).join('')
+const buttonNames = (el: HTMLElement) => within(el).getAllByRole('button').map(label)
 
 /** Tab through the panel until `target` has focus: proves it is reachable by keyboard. */
 async function tabTo(user: ReturnType<typeof userEvent.setup>, target: HTMLElement) {

@@ -2,9 +2,13 @@
  * Connects a project page's list to the item SidePanel: `?item=` in the URL,
  * the page's visible order for ↑/↓, a fetch when a deep-linked item isn't in
  * the list, and the reversible actions (marco, done) with "Desfazer".
+ * Story 13.24: after a pending item is confirmed, discarded or edited, the panel opens the
+ * next pending item of the same source (list order); when none is left it stays and says so.
  */
+import { useState } from 'react'
 import type { ProjectItem } from '../../types/projectItem'
 import type { StageInput } from '../../lib/stages'
+import { nextPendingId } from '../../lib/items'
 import { useItemActions } from '../../hooks/useItemActions'
 import { useProjectItem } from '../../hooks/useProjectItem'
 import { ItemDetailPanel } from './ItemDetailPanel'
@@ -27,6 +31,15 @@ export function ProjectItemPanel({ projectId, items, panel, stages, canManage, c
   const fetched = useProjectItem(projectId, panel.itemId, listReady && !!panel.itemId && !listed)
   const actions = useItemActions(projectId)
   const item = listed ?? fetched.data
+  // the item whose source has no pending item left after its review
+  const [allReviewedFor, setAllReviewedFor] = useState<string | null>(null)
+
+  const onReviewed = (reviewed: ProjectItem) => {
+    const next = nextPendingId(panel.order, items, reviewed)
+    if (next) panel.open(next)
+    else setAllReviewedFor(reviewed.id)
+  }
+
   return (
     <ItemDetailPanel
       projectId={projectId}
@@ -45,6 +58,8 @@ export function ProjectItemPanel({ projectId, items, panel, stages, canManage, c
       onOpenItem={panel.open}
       onToggleMilestone={actions.toggleMilestone}
       onToggleDone={actions.toggleDone}
+      onReviewed={onReviewed}
+      allReviewed={!!item && allReviewedFor === item.id}
     />
   )
 }

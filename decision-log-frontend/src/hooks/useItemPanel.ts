@@ -59,6 +59,8 @@ export function useItemPanel(order: string[]) {
 
   return {
     itemId,
+    /** the list's visible order (Story 13.24: auto-advance picks the next pending item from it) */
+    order,
     open,
     close,
     previous: () => move(-1),
