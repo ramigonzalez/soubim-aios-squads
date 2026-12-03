@@ -4,7 +4,7 @@ from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 from typing import Optional, List, Dict
 
-from app.services.llm_client import DEFAULT_OPENROUTER_BASE_URL, check_provider_key
+from app.services.llm_client import DEFAULT_OPENROUTER_BASE_URL, PROVIDER_SORTS, check_provider_key
 
 
 class Settings(BaseSettings):
@@ -24,11 +24,21 @@ class Settings(BaseSettings):
     anthropic_api_key: Optional[str] = None
     openrouter_api_key: Optional[str] = None
     openrouter_base_url: str = DEFAULT_OPENROUTER_BASE_URL
+    # Story 13.20: OpenRouter provider preference — "price" tries the cheapest endpoint of the model
+    # first (Opus 5.5 is 2x on the Anthropic endpoint); "throughput" / "latency", or empty for
+    # OpenRouter's default load balancing.
+    openrouter_provider_sort: str = "price"
+    # Story 13.20: OpenRouter management key, only to read the account's credit left (GET /credits
+    # needs a management key). Without it the platform page shows the API key's own limit, if any.
+    openrouter_management_key: Optional[str] = None
+    llm_credit_warning_usd: float = 5.0  # platform page warns below this
     # Story 7.11: one model setting for every Claude call (extraction, summaries, email, documents).
     # With LLM_PROVIDER=openrouter use the OpenRouter id, e.g. anthropic/claude-opus-5.5 (13.17).
     llm_model: str = "claude-opus-5-5"
-    extraction_max_tokens: int = 64000  # streamed; a 98-min meeting needed ~11k output tokens
-    extraction_effort: str = "high"
+    # Story 13.20: a 98-min meeting needs 11-16k output tokens; 24k caps a runaway answer (64k once
+    # cost US$ 1.52 for nothing). Effort "high" was the likely cause. Matches production (2026-12-02).
+    extraction_max_tokens: int = 24000
+    extraction_effort: str = "medium"
     # Promem revamp G2: small model for the ingestion preview ("O que deve entrar no projeto")
     # made when a source arrives; the full extraction still runs after approval.
     llm_preview_model: str = "claude-haiku-5-5"
@@ -130,6 +140,14 @@ class Settings(BaseSettings):
     @classmethod
     def _normalize_llm_provider(cls, value):
         return value.strip().lower() if isinstance(value, str) else value
+
+    @field_validator("openrouter_provider_sort", mode="before")
+    @classmethod
+    def _check_provider_sort(cls, value):
+        value = (value or "").strip().lower() if isinstance(value, str) or value is None else value
+        if value and value not in PROVIDER_SORTS:
+            raise ValueError(f"OPENROUTER_PROVIDER_SORT must be one of {', '.join(PROVIDER_SORTS)} or empty")
+        return value
 
     @model_validator(mode="after")
     def _require_llm_provider_key(self):

@@ -16,7 +16,7 @@ from app.database.models import Source
 from app.database.session import get_db
 from app.services.access import WRITE, acting_organization_id, require_project_access
 from app.services.document_processor import DocumentProcessor
-from app.services.llm_client import response_text
+from app.services.llm_client import request_extras, response_text
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +51,7 @@ def _generate_summary(text: str) -> str:
         client = get_llm_client()
         response = client.messages.create(
             model=settings.llm_model,
+            **request_extras(),  # Story 13.20: OpenRouter provider preferences
             max_tokens=100,
             messages=[
                 {

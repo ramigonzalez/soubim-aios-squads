@@ -475,7 +475,10 @@ class Source(Base):
     approved_at = Column(UTCDateTime)
     rejected_by = Column(GUID(), ForeignKey("users.id"))
     rejected_at = Column(UTCDateTime)
-    extraction_error = Column(Text)
+    extraction_error = Column(Text)  # raw error, for platform operators only (13.19)
+    # Story 13.19: why processing failed, a closed set of codes (app/services/failure_reasons.py);
+    # customers see a message picked from it, never the raw error
+    failure_reason = Column(String(40))
     raw_content = Column(Text)
 
     # Meeting-specific
@@ -557,6 +560,9 @@ class Job(Base):
     last_error = Column(Text)
     source_id = Column(GUID(), ForeignKey("sources.id", ondelete="CASCADE"))
     organization_id = Column(GUID(), ForeignKey("organizations.id", ondelete="SET NULL"))
+    # Story 13.20: when the model answered but the extraction failed (cut off, invalid JSON, refusal):
+    # token usage and the first / last 4 KB of the output, for platform operators. Never the transcript.
+    failure_evidence = Column(JSONType)
     created_at = Column(UTCDateTime, nullable=False, default=func.now())
     updated_at = Column(UTCDateTime, nullable=False, default=func.now(), onupdate=func.now())
 

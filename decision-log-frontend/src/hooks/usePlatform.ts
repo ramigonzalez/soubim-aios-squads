@@ -76,3 +76,51 @@ export function useRevokeCompanyInvitation() {
     onSuccess: () => queryClient.invalidateQueries(INVITATIONS_KEY),
   })
 }
+
+// ─── Stories 13.19 / 13.20: AI credit and processing failures ───────────────
+
+export interface LlmCredit {
+  provider: string
+  available: boolean
+  scope: 'account' | 'key' | null
+  remaining_usd: number | null
+  warning_below_usd: number
+  low: boolean
+  reason: 'not_openrouter' | 'no_limit' | 'unauthorized' | 'unreachable' | null
+}
+
+export interface ProcessingFailure {
+  source_id: string
+  organization: string | null
+  source_type: string
+  failed_at: string | null
+  /** Internal reason code (app/services/failure_reasons.py) */
+  reason: string
+  /** A platform problem the operator must fix (AI credit or key) */
+  alert: boolean
+  error: string | null
+  attempts: number | null
+  /** Token usage and head / tail of the model output of a failed extraction (13.20) */
+  evidence: {
+    input_tokens?: number
+    output_tokens?: number
+    stop_reason?: string | null
+    output_head?: string
+    output_tail?: string
+  } | null
+}
+
+export function useLlmCredit() {
+  return useQuery<LlmCredit, Error>('platformLlmCredit', async () => (await api.get<LlmCredit>('/platform/llm-credits')).data, {
+    retry: false,
+    staleTime: 60_000,
+  })
+}
+
+export function useProcessingFailures() {
+  return useQuery<ProcessingFailure[], Error>(
+    'platformProcessingFailures',
+    async () => (await api.get<{ failures: ProcessingFailure[] }>('/platform/processing-failures')).data.failures,
+    { retry: false, staleTime: 30_000 }
+  )
+}

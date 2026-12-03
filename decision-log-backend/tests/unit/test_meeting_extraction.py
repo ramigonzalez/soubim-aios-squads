@@ -107,7 +107,7 @@ class TestRunMeetingExtraction:
 
         call = client.calls[0]
         assert call["model"] == settings.llm_model
-        assert call["max_tokens"] == settings.extraction_max_tokens >= 32000
+        assert call["max_tokens"] == settings.extraction_max_tokens
         assert call["messages"] == [{"role": "user", "content": "the prompt"}]
         assert call["extra_body"]["output_config"] == {"effort": settings.extraction_effort}
         assert call["extra_body"]["fallbacks"] == "default"

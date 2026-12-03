@@ -16,6 +16,7 @@ from app.api.middleware.auth import get_current_user
 from app.api.routes.organizations import invitation_dict
 from app.database.session import get_db
 from app.services import invitations as inv
+from app.services import llm_credits as llm_credits_service
 from app.services import platform
 from app.services.access import require_platform_operator
 
@@ -53,6 +54,18 @@ def list_leads(db: Session = Depends(get_db)):
 @router.patch("/leads/{lead_id}")
 def update_lead(lead_id: UUID, body: LeadUpdate, db: Session = Depends(get_db), user=Depends(require_operator)):
     return platform.set_lead_handled(db, lead_id, body.handled, user)
+
+
+@router.get("/processing-failures")
+def list_processing_failures(db: Session = Depends(get_db)):
+    """Stories 13.19 / 13.20: failed sources with the real reason, error and extraction evidence."""
+    return {"failures": platform.processing_failures(db)}
+
+
+@router.get("/llm-credits")
+def llm_credits():
+    """Story 13.20: OpenRouter credit left, with a warning below LLM_CREDIT_WARNING_USD. Never the key."""
+    return llm_credits_service.credit_status()
 
 
 @router.get("/organizations")

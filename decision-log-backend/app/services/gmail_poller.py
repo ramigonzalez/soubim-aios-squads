@@ -24,7 +24,7 @@ from app.database.session import SessionLocal
 from app.services.email_matcher import email_matcher_service
 from app.services.llm_client import get_llm_client
 from app.services.gmail_auth import gmail_auth_service
-from app.services.llm_client import response_text
+from app.services.llm_client import request_extras, response_text
 
 logger = logging.getLogger(__name__)
 
@@ -296,6 +296,7 @@ class GmailPollerService:
 
             response = self.anthropic.messages.create(
                 model="claude-3-5-sonnet-20241022",
+                **request_extras(),  # Story 13.20: OpenRouter provider preferences
                 max_tokens=100,
                 temperature=0.0,
                 messages=[

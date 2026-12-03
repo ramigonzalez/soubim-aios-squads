@@ -142,6 +142,9 @@ def process_approved_source(
             if source:
                 source.ingestion_status = "failed"
                 source.extraction_error = (str(e) or e.__class__.__name__)[:2000]
+                from app.services.failure_reasons import classify
+
+                source.failure_reason = classify(e).reason  # Story 13.19
                 db.commit()
         except Exception as status_err:
             logger.error(f"Failed to set failed status for source {source_id}: {status_err}")

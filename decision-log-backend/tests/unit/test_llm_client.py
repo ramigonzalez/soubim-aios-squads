@@ -116,8 +116,9 @@ class TestExtractionThroughBothProviders:
         assert call["extra_body"] == {"output_config": {"effort": "high"}, "fallbacks": "default"}
         assert result.model == "claude-opus-5-5" and len(result.items) == 1
 
-    def test_openrouter_drops_provider_only_fields(self, fake_sdk, provider):
+    def test_openrouter_drops_provider_only_fields(self, fake_sdk, provider, monkeypatch):
         provider("openrouter")
+        monkeypatch.setattr(settings, "openrouter_provider_sort", "price")
         result = extraction_v2.run_meeting_extraction("prompt")
 
         client = fake_sdk.instances[-1]
@@ -125,9 +126,68 @@ class TestExtractionThroughBothProviders:
         assert client.kwargs["base_url"] == DEFAULT_OPENROUTER_BASE_URL
         assert call["model"] == "anthropic/claude-opus-5.5"
         assert "extra_headers" not in call
-        assert call["extra_body"] == {"output_config": {"effort": "high"}}  # effort is supported, fallbacks is not
+        # effort is supported, fallbacks is not; Story 13.20: cheapest endpoint first
+        assert call["extra_body"] == {"output_config": {"effort": "high"}, "provider": {"sort": "price"}}
         assert (result.input_tokens, result.output_tokens) == (1200, 300)
         assert len(result.items) == 1
+
+
+class TestProviderRouting:
+    """Story 13.20: OpenRouter requests carry provider preferences (openrouter.ai/docs/features/provider-routing)."""
+
+    def _s(self, provider, sort):
+        return SimpleNamespace(**{**vars(_settings(provider)), "openrouter_provider_sort": sort})
+
+    def test_openrouter_sorts_by_price_by_default(self):
+        assert Settings.model_fields["openrouter_provider_sort"].default == "price"
+        assert llm_client.provider_routing(self._s("openrouter", "price")) == {"provider": {"sort": "price"}}
+        assert llm_client.request_extras(self._s("openrouter", "price")) == {"extra_body": {"provider": {"sort": "price"}}}
+
+    def test_configurable_and_can_be_turned_off(self):
+        assert llm_client.provider_routing(self._s("openrouter", "throughput")) == {"provider": {"sort": "throughput"}}
+        assert llm_client.provider_routing(self._s("openrouter", "")) == {}
+        assert llm_client.request_extras(self._s("openrouter", "")) == {}
+
+    def test_never_sent_to_the_claude_api(self):
+        assert llm_client.provider_routing(self._s("anthropic", "price")) == {}
+        assert llm_client.request_extras(self._s("anthropic", "price")) == {}
+
+    def test_anthropic_extraction_body_is_unchanged(self, fake_sdk, provider, monkeypatch):
+        provider("anthropic")
+        monkeypatch.setattr(settings, "openrouter_provider_sort", "price")
+        extraction_v2.run_meeting_extraction("prompt")
+        assert "provider" not in fake_sdk.instances[-1].calls[0]["extra_body"]
+
+    def test_small_calls_send_it_too(self, monkeypatch, provider):
+        from app.services import candidate_preview
+
+        provider("openrouter")
+        monkeypatch.setattr(settings, "openrouter_provider_sort", "price")
+        calls = []
+
+        class Client:
+            class messages:
+                @staticmethod
+                def create(**kwargs):
+                    calls.append(kwargs)
+                    return SimpleNamespace(content=[SimpleNamespace(type="text", text='{"summary": "x", "items": []}')])
+
+        source = SimpleNamespace(raw_content="1:00 - Ana\n  Texto.", ai_summary=None, source_type="meeting", title="R",
+                                 candidates=None, candidates_at=None)
+        candidate_preview.generate(SimpleNamespace(commit=lambda: None), source, client=Client())
+        assert calls[0]["extra_body"] == {"provider": {"sort": "price"}}
+
+    def test_unknown_sort_fails_at_startup(self):
+        with pytest.raises(ValidationError, match="OPENROUTER_PROVIDER_SORT"):
+            Settings(**TestStartupKeyCheck.BASE, anthropic_api_key="sk-ant", openrouter_provider_sort="cheapest")
+        assert Settings(**TestStartupKeyCheck.BASE, anthropic_api_key="sk-ant", openrouter_provider_sort="").openrouter_provider_sort == ""
+
+
+class TestExtractionDefaults:
+    def test_defaults_match_production(self):
+        """Story 13.20: medium effort and a 24k output cap (worst case documented in DEPLOYMENT_RAILWAY.md)."""
+        assert Settings.model_fields["extraction_effort"].default == "medium"
+        assert Settings.model_fields["extraction_max_tokens"].default == 24000
 
 
 class TestStartupKeyCheck:
