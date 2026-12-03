@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from 'react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,11 +9,10 @@ import { FathomImportDialog, FATHOM_MEETINGS_KEY } from '../components/organisms
 import { FATHOM_STATUS_KEY } from './IntegrationsSettings'
 import { formatDayTime } from '../lib/format'
 import type { IngestionStatus, SourceJob } from '../types/ingestion'
-import type { FathomImport, FathomMeeting, FathomMeetingsPage, FathomPreview } from '../types/integrations'
+import type { FathomImport, FathomMeeting, FathomMeetingsPage } from '../types/integrations'
 
 const SHOWN_INVITEES = 4
 const POLL_MS = 5000
-const PREVIEW_POLL_MS = 10_000
 
 function matches(meeting: FathomMeeting, term: string): boolean {
   const people = [...meeting.invitees, ...(meeting.recorded_by ? [meeting.recorded_by] : [])]
@@ -57,34 +56,6 @@ export default function FathomMeetings() {
 
   const all = useMemo(() => meetings.data?.pages.flatMap(p => p.items) ?? [], [meetings.data])
 
-  // Story 13.15: previews asked for on this page override the list's copy; while any is generating,
-  // poll the (database-only) status endpoint every 10 s
-  const [previews, setPreviews] = useState<Record<string, FathomPreview>>({})
-  const [previewErrors, setPreviewErrors] = useState<Record<string, 'limit' | 'generic'>>({})
-  const previewOf = (m: FathomMeeting): FathomPreview | null => previews[m.recording_id] ?? m.preview ?? null
-  const generatingIds = all
-    .filter(m => {
-      const status = previewOf(m)?.status
-      return status === 'queued' || status === 'processing'
-    })
-    .map(m => m.recording_id)
-    .sort()
-  useQuery(['fathom-previews', generatingIds.join(',')], () => integrationsService.getFathomPreviews(generatingIds), {
-    enabled: connected && generatingIds.length > 0,
-    refetchInterval: PREVIEW_POLL_MS,
-    onSuccess: data => setPreviews(prev => ({ ...prev, ...data })),
-  })
-  const requestPreview = useMutation(
-    (recordingId: string) => integrationsService.requestFathomPreview(recordingId),
-    {
-      onMutate: id => setPreviewErrors(prev => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== id))),
-      onSuccess: (data, id) => setPreviews(prev => ({ ...prev, [id]: data })),
-      onError: (error, id) => {
-        const status = (error as { response?: { status?: number } })?.response?.status
-        setPreviewErrors(prev => ({ ...prev, [id]: status === 429 ? 'limit' : 'generic' }))
-      },
-    }
-  )
   const term = search.trim().toLowerCase()
   const shown = term ? all.filter(m => matches(m, term)) : all
   const needsReconnect = status?.needs_reconnect || apiDetail(meetings.error) === 'needs_reconnect'
@@ -155,15 +126,7 @@ export default function FathomMeetings() {
           {shown.length > 0 && (
             <ul className="overflow-hidden rounded-lg border border-line bg-surface">
               {shown.map(meeting => (
-                <MeetingRow
-                  key={meeting.recording_id}
-                  meeting={meeting}
-                  preview={previewOf(meeting)}
-                  previewError={previewErrors[meeting.recording_id]}
-                  requestingPreview={requestPreview.isLoading && requestPreview.variables === meeting.recording_id}
-                  onGeneratePreview={() => requestPreview.mutate(meeting.recording_id)}
-                  onImport={() => setImporting(meeting)}
-                />
+                <MeetingRow key={meeting.recording_id} meeting={meeting} onImport={() => setImporting(meeting)} />
               ))}
             </ul>
           )}
@@ -185,7 +148,7 @@ export default function FathomMeetings() {
 /**
  * Meeting thumbnail (Story 13.12): a fixed 16:9 box (no layout shift) with a lazy-loaded image.
  * Without a `src`, or when the image fails to load (e.g. an expired link), a neutral placeholder
- * with `children` (platform, duration, preview progress).
+ * with `children` (platform, duration).
  */
 function Thumbnail({ src, alt, children }: { src?: string | null; alt: string; children?: ReactNode }) {
   const [failed, setFailed] = useState(false)
@@ -214,58 +177,20 @@ function Thumbnail({ src, alt, children }: { src?: string | null; alt: string; c
   )
 }
 
-interface MeetingRowProps {
-  meeting: FathomMeeting
-  preview: FathomPreview | null
-  previewError?: 'limit' | 'generic'
-  requestingPreview: boolean
-  onGeneratePreview: () => void
-  onImport: () => void
-}
-
-function MeetingRow({ meeting, preview, previewError, requestingPreview, onGeneratePreview, onImport }: MeetingRowProps) {
+function MeetingRow({ meeting, onImport }: { meeting: FathomMeeting; onImport: () => void }) {
   const { t } = useTranslation('integrations')
   const invitees = meeting.invitees
   const extra = invitees.length - SHOWN_INVITEES
   // Story 13.12: the thumbnail of an imported copy (the API only sends it for meetings the user may see)
   const thumbnail = meeting.imports.find(i => i.state === 'imported' && i.thumbnail_url)?.thumbnail_url
-  // Story 13.15: a not-imported meeting can get an on-demand preview
-  const imported = meeting.imports.some(i => i.state === 'imported')
-  const generating = requestingPreview || preview?.status === 'queued' || preview?.status === 'processing'
   const title = meeting.title || t('meetings.untitled')
-  const previewLabel = preview?.status === 'failed' ? t('meetings.preview.retry') : t('meetings.preview.generate')
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-      <div className="flex w-24 flex-col gap-1 sm:w-40">
-        <Thumbnail
-          src={thumbnail ?? (preview?.status === 'ready' ? preview.url : null)}
-          alt={thumbnail ? t('meetings.thumbnailAlt', { title }) : t('meetings.preview.alt', { title })}
-        >
-          {generating ? (
-            <span role="status" className="flex flex-col items-center gap-1">
-              <Spinner />
-              {t('meetings.preview.generating')}
-            </span>
-          ) : (
-            <>
-              {meeting.platform && <span className="font-semibold text-ink-soft">{t(`meetings.platform.${meeting.platform}`)}</span>}
-              {meeting.duration_minutes != null && <span className="font-mono text-mono-sm">{t('meetings.duration', { count: meeting.duration_minutes })}</span>}
-            </>
-          )}
+      <div className="w-24 sm:w-40">
+        <Thumbnail src={thumbnail} alt={t('meetings.thumbnailAlt', { title })}>
+          {meeting.platform && <span className="font-semibold text-ink-soft">{t(`meetings.platform.${meeting.platform}`)}</span>}
+          {meeting.duration_minutes != null && <span className="font-mono text-mono-sm">{t('meetings.duration', { count: meeting.duration_minutes })}</span>}
         </Thumbnail>
-        {!imported && !thumbnail && !generating && preview?.status !== 'ready' && (
-          <div className="flex flex-col items-start">
-            {preview?.status === 'failed' && <p className="text-caption text-danger-ink">{t('meetings.preview.failed')}</p>}
-            <Button size="sm" variant="link" onClick={onGeneratePreview} aria-label={`${previewLabel}: ${title}`}>
-              {previewLabel}
-            </Button>
-          </div>
-        )}
-        {previewError && (
-          <p role="alert" className="text-caption text-danger-ink">
-            {t(previewError === 'limit' ? 'meetings.preview.limit' : 'meetings.preview.error')}
-          </p>
-        )}
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="text-body font-semibold text-ink [overflow-wrap:anywhere]">{title}</p>
@@ -359,11 +284,47 @@ function ImportStatus({ imp }: { imp: FathomImport }) {
       </li>
     )
   }
+  // Story 13.21: Fathom is still preparing the video; the job checks again later without holding a worker
+  if (imp.preparing_since) {
+    return (
+      <li className="flex flex-wrap items-center gap-2 text-caption text-ink-soft">
+        <span>{t('meetings.imports.importing', { project })}</span>
+        <PreparingBadge since={imp.preparing_since} />
+      </li>
+    )
+  }
   // queued / running: with the worker — same labels as Ingestão (Na fila / Processando / Nova tentativa)
   return (
     <li className="flex flex-wrap items-center gap-2 text-caption text-ink-soft">
       <span>{t('meetings.imports.importing', { project })}</span>
       <SourceBadge status="approved" job={imp.job} />
     </li>
+  )
+}
+
+/** Seconds since `since` (ISO), ticking every second. */
+function useElapsedSeconds(since: string): number {
+  const start = useMemo(() => {
+    const parsed = Date.parse(since)
+    return Number.isNaN(parsed) ? Date.now() : parsed
+  }, [since])
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  return Math.max(0, Math.floor((now - start) / 1000))
+}
+
+/** "Fathom preparando o vídeo… 1:05" (Story 13.21): how long the import has been waiting on Fathom. */
+function PreparingBadge({ since }: { since: string }) {
+  const { t } = useTranslation('integrations')
+  const elapsed = useElapsedSeconds(since)
+  const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
+  return (
+    <Badge tone="accent" icon={<Spinner />}>
+      {t('meetings.imports.preparing')}
+      <span className="font-mono text-mono-sm">{clock}</span>
+    </Badge>
   )
 }

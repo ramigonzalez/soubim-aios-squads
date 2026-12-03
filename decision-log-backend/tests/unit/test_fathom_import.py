@@ -93,7 +93,9 @@ def conn(db_session: Session, user, fake) -> FathomConnection:
 def factory(db_session: Session, monkeypatch):
     f = sessionmaker(bind=db_session.get_bind())
     monkeypatch.setattr(fathom_import, "SessionLocal", f)
-    monkeypatch.setattr(fathom_import, "_sleep", lambda s: None)
+    # Story 13.21: a re-scheduled check is due at once, so run_job can run through Fathom's preparation
+    monkeypatch.setattr(fathom_import, "RESCHEDULE_FIRST_SECONDS", 0)
+    monkeypatch.setattr(fathom_import, "RESCHEDULE_MAX_SECONDS", 0)
     return f
 
 
@@ -143,8 +145,22 @@ def start(db: Session, user, project, recording_id=REC):
 
 
 def run_job(db: Session, factory):
-    assert worker.run_once("w1", session_factory=factory) is True
-    db.expire_all()
+    """Run the import job, and its re-scheduled checks while Fathom prepares the video (Story 13.21)."""
+    for _ in range(10):
+        assert worker.run_once("w1", session_factory=factory) is True
+        db.expire_all()
+        waiting = [
+            j for j in db.query(Job).filter(Job.type == fathom_import.JOB_TYPE, Job.status == "queued").all()
+            if (j.payload or {}).get("checks") and j.run_after <= datetime.utcnow()
+        ]
+        if not waiting:
+            return
+    raise AssertionError("the import job kept re-scheduling")
+
+
+def make_due(db: Session, job: Job) -> None:
+    job.run_after = datetime.utcnow() - timedelta(seconds=1)
+    db.commit()
 
 
 def requests_to(fake: FakeFathom, method: str, path: str):
@@ -259,6 +275,36 @@ class TestBrowse:
 
         assert [p["name"] for p in routes.fathom_import_projects(db=db_session, user=user)] == ["Edifício Aurora", "Not assigned"]
         assert [p["name"] for p in routes.fathom_import_projects(db=db_session, user=member)] == ["Edifício Aurora"]
+
+    def test_meetings_carry_no_preview(self, db_session, user, conn, fake):
+        """Story 13.21: "Gerar prévia" (13.15) is gone; title, invitees and duration are enough to choose."""
+        api(fake, "GET", "/meetings", page([MEETING]))
+        (item,) = routes.fathom_meetings(cursor=None, db=db_session, user=user)["items"]
+        assert "preview" not in item
+        assert (item["title"], item["duration_minutes"], len(item["invitees"])) == ("Reunião de coordenação", 98, 2)
+
+
+@pytest.mark.postgresql
+class TestPreviewEndpointsRemoved:
+    """Story 13.21: the 13.15 preview endpoints and the ``fathom_preview`` job handler are gone."""
+
+    def test_preview_endpoints_answer_404_or_405(self, db_session, user, conn, fake):
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.utils.security import create_access_token
+
+        client = TestClient(app)  # no context manager: no startup (DB init, scheduler)
+        headers = {"Authorization": "Bearer " + create_access_token(str(user.id), user.email, user.role)}
+
+        assert client.get("/api/integrations/fathom", headers=headers).status_code == 200  # Fathom is on
+        assert client.post(f"/api/integrations/fathom/meetings/{REC}/preview", headers=headers).status_code in (404, 405)
+        assert client.get("/api/integrations/fathom/previews", params={"recording_ids": REC},
+                          headers=headers).status_code in (404, 405)
+        assert not [r.path for r in app.routes if "preview" in getattr(r, "path", "") and "fathom" in r.path]
+
+    def test_no_fathom_preview_job_handler(self):
+        assert "fathom_preview" not in worker.HANDLERS
 
 
 # --------------------------------------------------------------------------- start import
@@ -473,28 +519,106 @@ class TestImportJob:
         assert db_session.query(Source).count() == 1
         assert len(requests_to(fake, "POST", f"/recordings/{REC}/download")) == 2
 
-    def test_slow_download_keeps_its_id_for_the_next_attempt(
+    def test_waiting_on_fathom_reschedules_the_job_without_sleeping_or_using_attempts(
         self, db_session, user, project, conn, fake, fake_s3, factory, video, monkeypatch,
     ):
-        monkeypatch.setattr(fathom_import, "POLL_BUDGET_SECONDS", 0)
+        """Story 13.21: the job checks once, goes back to the queue (15 s, 30 s, then 60 s) and frees the worker."""
+        monkeypatch.setattr(fathom_import, "RESCHEDULE_FIRST_SECONDS", 15.0)
+        monkeypatch.setattr(fathom_import, "RESCHEDULE_MAX_SECONDS", 60.0)
+
+        def no_sleep(seconds):
+            raise AssertionError(f"slept {seconds} s inside a job")
+
+        monkeypatch.setattr(time, "sleep", no_sleep)
         happy_fathom(fake, download_status=[httpx.Response(200, json={"download_id": "dl-1", "status": "processing"})])
         start(db_session, user, project)
 
-        run_job(db_session, factory)
+        delays, since = [], None
+        for check in range(1, 5):
+            before = datetime.utcnow()
+            assert worker.run_once("w1", session_factory=factory) is True
+            db_session.expire_all()
+            job = db_session.query(Job).one()
+            assert (job.status, job.attempts, job.locked_by, job.last_error) == ("queued", 0, None, None)
+            assert job.payload["import_id"] and job.payload["download_id"] == "dl-1"
+            assert job.payload["checks"] == check
+            since = since or job.payload["waiting_since"]
+            assert job.payload["waiting_since"] == since  # the wait keeps its start
+            delays.append(round((job.run_after - before).total_seconds()))
+            make_due(db_session, job)
 
-        job = db_session.query(Job).one()
-        assert job.status == "queued" and "still preparing" in job.last_error
-        assert db_session.query(FathomImport).one().download_id == "dl-1"
+        assert delays == [15, 30, 60, 60]
+        assert len(requests_to(fake, "POST", f"/recordings/{REC}/download")) == 1
+        assert len(requests_to(fake, "GET", f"/recordings/{REC}/downloads/dl-1")) == 3  # one call per check
+        assert len(requests_to(fake, "GET", "/meetings")) == 1  # the list is read once before the download
+        mark = routes.fathom_meetings(cursor=None, db=db_session, user=user)["items"][1]["imports"][0]
+        assert (mark["state"], mark["preparing_since"]) == ("queued", since)
 
-        monkeypatch.setattr(fathom_import, "POLL_BUDGET_SECONDS", 600)
         api(fake, "GET", f"/recordings/{REC}/downloads/dl-1",
             httpx.Response(200, json={"status": "completed", "video": {"url": VIDEO_URL}}))
-        job.run_after = datetime.utcnow() - timedelta(seconds=1)
-        db_session.commit()
-        run_job(db_session, factory)
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
 
+        job = db_session.query(Job).filter(Job.type == fathom_import.JOB_TYPE).one()
+        assert (job.status, job.attempts) == ("succeeded", 1)
         assert db_session.query(Source).count() == 1
-        assert len(requests_to(fake, "POST", f"/recordings/{REC}/download")) == 1  # reused dl-1
+        mark = routes.fathom_meetings(cursor=None, db=db_session, user=user)["items"][1]["imports"][0]
+        assert (mark["state"], mark["preparing_since"]) == ("imported", None)
+
+    def test_fathom_not_ready_within_the_budget_fails_with_a_clear_reason(
+        self, db_session, user, project, conn, fake, fake_s3, factory, video,
+    ):
+        happy_fathom(fake, download_status=[httpx.Response(200, json={"download_id": "dl-1", "status": "processing"})])
+        body = start(db_session, user, project)
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
+        job = db_session.query(Job).one()
+        assert job.status == "queued"
+
+        # ~10 minutes later Fathom is still preparing the video
+        eleven_minutes_ago = (datetime.utcnow() - timedelta(minutes=11)).isoformat() + "Z"
+        job.payload = {**job.payload, "waiting_since": eleven_minutes_ago}
+        make_due(db_session, job)
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
+
+        job = db_session.query(Job).one()
+        assert (job.status, job.attempts) == ("failed", 1)  # no retries: waiting more is the user's call
+        assert job.last_error == "Fathom did not finish preparing the video within 10 minutes. Try again later."
+        imp = db_session.query(FathomImport).one()
+        assert imp.download_id == "dl-1"  # kept: a retry checks the same download first
+        mark = routes.fathom_meetings(cursor=None, db=db_session, user=user)["items"][1]["imports"][0]
+        assert (mark["state"], mark["can_retry"], mark["preparing_since"]) == ("failed", True, None)
+        assert "10 minutes" in mark["error"]
+
+        # the importer retries: a new job and a new budget, on the same Fathom download
+        routes.fathom_retry_import(import_id=body["id"], db=db_session, user=user)
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
+        retry = db_session.query(Job).filter(Job.status != "failed").one()
+        assert (retry.status, retry.attempts, retry.payload["checks"]) == ("queued", 0, 1)
+        assert len(requests_to(fake, "POST", f"/recordings/{REC}/download")) == 1
+
+    def test_a_new_download_starts_a_new_wait(self, db_session, user, project, conn, fake, fake_s3, factory, video):
+        happy_fathom(fake, download_status=[httpx.Response(200, json={"download_id": "dl-1", "status": "processing"})])
+        start(db_session, user, project)
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
+        job = db_session.query(Job).one()
+        job.payload = {**job.payload, "waiting_since": "2026-01-01T00:00:00Z", "checks": 7}
+        db_session.commit()
+        imp = db_session.query(FathomImport).one()
+        imp.download_id = "dl-2"  # the previous download failed and a new one was requested
+        db_session.commit()
+        api(fake, "GET", f"/recordings/{REC}/downloads/dl-2", httpx.Response(200, json={"status": "processing"}))
+
+        make_due(db_session, job)
+        assert worker.run_once("w1", session_factory=factory) is True
+        db_session.expire_all()
+
+        job = db_session.query(Job).one()
+        assert job.status == "queued" and job.payload["download_id"] == "dl-2" and job.payload["checks"] == 1
+        assert datetime.utcnow() - fathom_import._parse_time(job.payload["waiting_since"]) < timedelta(minutes=1)
 
     def test_expired_video_link_requests_a_new_download(self, db_session, user, project, conn, fake, fake_s3, factory, video):
         happy_fathom(fake)

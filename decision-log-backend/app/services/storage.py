@@ -11,6 +11,7 @@ SeaweedFS: filer TTL), e.g. prefix `org/` expire after 90 days.
 
 import logging
 import os
+import threading
 from typing import Any, Optional
 
 from app.config import settings
@@ -33,23 +34,25 @@ def is_enabled() -> bool:
 
 
 _client: Any = None
+_client_lock = threading.Lock()  # Story 13.21: worker lanes are threads; boto3 client creation is not thread-safe
 
 
 def get_client() -> Any:
-    """Lazily build the boto3 S3 client (tests replace this with a fake)."""
+    """Lazily build the boto3 S3 client (tests replace this with a fake). The client itself is thread-safe."""
     global _client
-    if _client is None:
-        import boto3
-        from botocore.config import Config
+    with _client_lock:
+        if _client is None:
+            import boto3
+            from botocore.config import Config
 
-        _client = boto3.client(
-            "s3",
-            endpoint_url=settings.s3_endpoint,
-            region_name=settings.s3_region,
-            aws_access_key_id=settings.s3_access_key_id,
-            aws_secret_access_key=settings.s3_secret_access_key,
-            config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
-        )
+            _client = boto3.client(
+                "s3",
+                endpoint_url=settings.s3_endpoint,
+                region_name=settings.s3_region,
+                aws_access_key_id=settings.s3_access_key_id,
+                aws_secret_access_key=settings.s3_secret_access_key,
+                config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+            )
     return _client
 
 
@@ -178,8 +181,3 @@ def recording_key(org_id: Optional[str], source_id: str, ext: str = ".mp4") -> s
 def thumbnail_key(org_id: Optional[str], source_id: str) -> str:
     """org/<org_id>/sources/<source_id>/thumbnail.jpg (Story 13.12)."""
     return f"org/{org_id or 'unknown'}/sources/{source_id}/thumbnail.jpg"
-
-
-def fathom_preview_key(user_id: str, recording_id: str) -> str:
-    """previews/user/<user_id>/fathom/<recording_id>.jpg (Story 13.15): private to the user, outside org/."""
-    return f"previews/user/{user_id}/fathom/{recording_id}.jpg"
