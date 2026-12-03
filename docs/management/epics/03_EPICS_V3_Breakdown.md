@@ -160,6 +160,9 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 | 13.16 | Fathom Routing Rules per Project; Unassigned Meetings Inside the Ingestão List | M | High | ✅ #38 |
 | 13.17 | LLM Calls Through OpenRouter | S | High | Draft |
 | 13.18 | Tactiq Transcripts via Zapier with a Personal Ingest Token | M | Medium | Draft |
+| 13.19 | Ingestão: Progress Feedback and Visible Failures | M | High | Draft |
+| 13.20 | Extraction Robustness and Cost Guards | S | High | Draft |
+| 13.21 | Non-blocking Fathom Downloads; Remove "Gerar prévia" | M | Medium | Draft |
 
 ### Agent Assignment
 
