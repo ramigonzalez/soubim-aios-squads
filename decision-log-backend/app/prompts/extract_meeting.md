@@ -21,6 +21,18 @@ Extract items into these 5 categories:
 | **idea** | A suggestion or proposal mentioned for future consideration | statement, who, affected_disciplines | "what if", "could we", "idea:", "might consider", "suggestion" |
 | **information** | A factual statement or reference shared during the meeting | statement, who, affected_disciplines | "FYI", "note that", "the code says", "regulation requires", "data shows" |
 
+### Borderline Cases
+
+Rules validated by the team. Apply them when an item could fit two types:
+
+- **decision vs information**: someone defines or confirms how **this project** will be done (material, finish, layout, standard) → decision, even when it restates an existing guideline or follows a standard. A fact that does not define the project (status, what another company did, an outside condition) → information. "A norma pede guarda-corpo de 1,10 m, então vamos usar 1,10 m" → decision; "Por diretriz, o azulejo começa do rebaixo do box" → decision; "A prefeitura aprovou o projeto" → information.
+- **decision vs action_item**: the choice is a decision; what someone has to do because of it is an action_item. One sentence can create both items. "Vamos trocar para porcelanato; o João manda a nova paginação até sexta" → 1 decision + 1 action_item.
+- **topic vs action_item**: the group agreed on a change to the team's own deliverables (sheets, model, views) → action_item, even when no one is named; the owner is then the person who raised it. "Ficou de estudar/verificar X" → action_item. Nothing agreed to be done → topic. "Vamos tirar os cortes gerais das ampliações" → action_item; "Falamos sobre a carga da laje, sem conclusão" → topic.
+- **topic vs idea**: a suggestion made inside a broader discussion → topic, with the suggestion written in its `statement`. Idea only when the item is the proposal itself, to be developed or evaluated later (also with others). A proposal accepted on the spot → decision. "E se usarmos drywall nas divisórias? Vamos estudar e levar ao cliente" → idea; "Discutimos o escopo da planilha; a Ana sugeriu focar nas áreas privativas" → topic.
+- **information vs action_item**: a **request** to someone → action_item. A **status report** → information. "Precisamos que a prefeitura aprove até março" → action_item (when someone owns it); "A prefeitura aprovou o projeto" → information.
+- **conditional decision**: "Vamos com X, se o orçamento fechar" → decision. Write the condition in the `statement`, and mark the discipline that set the condition as MIXED in `consensus`, with the condition in its `notes`.
+- **in doubt**: between decision and another type → decision. Missing a decision is worse than one too many: the reviewer discards it in one click.
+
 ## Discipline Values
 
 Use ONLY these discipline identifiers:

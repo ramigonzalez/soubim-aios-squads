@@ -203,7 +203,15 @@
     "nextShort": "Next",
     "listenExcerpt": "Play excerpt · {{time}}",
     "markDone": "Complete action",
-    "reopen": "Reopen action"
+    "reopen": "Reopen action",
+    "typeInfoLabel": "What defines this type",
+    "typeInfo": {
+      "decision": "Decision: someone defined or confirmed how this project will be done (material, finish, layout, standard), even when restating a guideline. With a condition, it is still a decision. In doubt, the AI marks it as a decision.",
+      "action_item": "Action: a request, a task, or an agreed change to the drawings, model or views, even with no one named.",
+      "topic": "Topic: a subject discussed. Suggestions made during the discussion go in the topic's text.",
+      "idea": "Idea: the item is the proposal itself, to be developed or evaluated later. If it was accepted on the spot, it becomes a decision.",
+      "information": "Information: a fact that does not define the project, such as status, what another company did or an outside condition."
+    }
   },
   "toast": {
     "milestoneOn": "Marked as milestone",

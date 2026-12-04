@@ -203,7 +203,15 @@
     "nextShort": "Próximo",
     "listenExcerpt": "Ouvir trecho · {{time}}",
     "markDone": "Concluir ação",
-    "reopen": "Reabrir ação"
+    "reopen": "Reabrir ação",
+    "typeInfoLabel": "O que define este tipo",
+    "typeInfo": {
+      "decision": "Decisão: alguém definiu ou confirmou como este projeto vai ser feito (material, acabamento, paginação, padrão), mesmo repetindo uma diretriz. Com condição, continua decisão. Na dúvida, a IA marca decisão.",
+      "action_item": "Ação: um pedido, uma tarefa ou uma mudança combinada nos desenhos, no modelo ou nas vistas, mesmo sem um responsável nomeado.",
+      "topic": "Tópico: assunto discutido. Sugestões feitas no meio da conversa ficam no texto do tópico.",
+      "idea": "Ideia: o item é a própria proposta, para desenvolver ou avaliar depois. Se foi aceita na hora, vira decisão.",
+      "information": "Informação: um fato que não define o projeto, como andamento, o que outra empresa fez ou uma condição externa."
+    }
   },
   "toast": {
     "milestoneOn": "Marcado como marco",
