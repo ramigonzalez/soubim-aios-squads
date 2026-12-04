@@ -48,7 +48,7 @@ import { useItemPanel } from '../hooks/useItemPanel'
 import { useListKeyboard } from '../hooks/useListKeyboard'
 import { useProject } from '../hooks/useProject'
 import { formatDay, formatDuration, formatGroupHeader } from '../lib/format'
-import { byDateDesc, itemDate, itemTitle } from '../lib/items'
+import { byDateDesc, byMeetingMoment, itemDate, itemTitle } from '../lib/items'
 import { summaryLead } from '../lib/summary'
 import type { ProjectItem, SourceInfo } from '../types/projectItem'
 
@@ -81,6 +81,7 @@ function groupByDay(items: ProjectItem[]): DayGroup[] {
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([day, byKey]) => {
       const sources = Array.from(byKey.values())
+      for (const s of sources) s.items.sort(byMeetingMoment) // Story 13.26: the meeting's order
       return { day, sources, count: sources.reduce((n, s) => n + s.items.length, 0) }
     })
 }
@@ -185,12 +186,13 @@ export default function ProjectHistory() {
     />
   )
 
-  const confirmPending = (source: SourceInfo, count: number) =>
+  // Story 13.26: confirm exactly the pending items the band shows (after filters), never the whole source
+  const confirmPending = (itemIds: string[]) =>
     bulk.mutate(
-      { sourceId: source.id, status: 'approved' },
+      { itemIds, status: 'approved' },
       {
-        onSuccess: () => toast.show({ message: t('history.band.confirmed', { count }), tone: 'success' }),
-        onError: () => toast.show({ message: t('history.band.confirmError'), tone: 'error', onRetry: () => confirmPending(source, count) }),
+        onSuccess: () => toast.show({ message: t('history.band.confirmed', { count: itemIds.length }), tone: 'success' }),
+        onError: () => toast.show({ message: t('history.band.confirmError'), tone: 'error', onRetry: () => confirmPending(itemIds) }),
       },
     )
 
@@ -199,7 +201,8 @@ export default function ProjectHistory() {
     const expanded = !collapsed.has(group.key)
     const title = source ? source.title || t('history.band.untitled') : t('history.band.manual')
     const kind = source ? t(`labels:sourceType.${source.type}`) : t('labels:sourceType.manual_input')
-    const pending = group.items.filter((i) => i.review_status === 'pending').length
+    const pendingIds = group.items.filter((i) => i.review_status === 'pending').map((i) => i.id)
+    const pending = pendingIds.length
     const names = source?.participants ?? []
     const meta: ReactNode = source
       ? [
@@ -229,7 +232,7 @@ export default function ProjectHistory() {
               </Badge>
             )}
             {canReview && pending > 0 && source && (
-              <Button size="sm" icon={<Icons.check />} loading={bulk.isLoading} onClick={() => confirmPending(source, pending)}>
+              <Button size="sm" icon={<Icons.check />} loading={bulk.isLoading} onClick={() => confirmPending(pendingIds)}>
                 {t('history.band.confirmPending', { count: pending })}
               </Button>
             )}

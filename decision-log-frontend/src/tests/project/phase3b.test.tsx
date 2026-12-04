@@ -171,7 +171,8 @@ describe('Phase 3b', () => {
       const user = userEvent.setup()
       renderAt('/projects/p1/history')
       await user.click(await screen.findByRole('button', { name: 'Confirmar 1 pendente' }))
-      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/projects/p1/items/review', { status: 'approved', source_id: 'm1', item_ids: undefined }))
+      // Story 13.26: the band sends the pending items it shows, not the whole source
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/projects/p1/items/review', { status: 'approved', source_id: undefined, item_ids: ['b'] }))
       expect(await screen.findByText('1 item confirmado')).toBeInTheDocument()
     })
 
