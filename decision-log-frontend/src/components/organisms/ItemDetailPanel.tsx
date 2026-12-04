@@ -208,6 +208,7 @@ export function ItemDetailPanel(props: ItemDetailPanelProps) {
     <div className="flex min-h-14 items-center gap-1 border-b border-line-soft px-2">
       <IconButton label={t('panel.back')} icon={<Icons.back />} size="touch" variant="ghost" onClick={onClose} />
       {item && <ItemTypeBadge type={item.item_type} className="text-body" />}
+      {item && <InfoTip label={t('panel.typeInfoLabel')} content={t(`panel.typeInfo.${item.item_type}`)} side="bottom" />}
       {level === 'high' && <Badge tone="danger">{t('ui:impact.high')}</Badge>}
       <span className="ml-auto flex items-center">
         {item && (canManage || item.is_milestone) && (
@@ -221,6 +222,7 @@ export function ItemDetailPanel(props: ItemDetailPanelProps) {
   ) : (
     <div className="flex items-center gap-2 border-b border-line-soft px-5 py-3.5">
       {item && <ItemTypeBadge type={item.item_type} />}
+      {item && <InfoTip label={t('panel.typeInfoLabel')} content={t(`panel.typeInfo.${item.item_type}`)} side="bottom" />}
       {level === 'high' && <Badge tone="danger">{t('ui:impact.high')}</Badge>}
       <span className="ml-auto flex items-center gap-1">
         {item && (canManage || item.is_milestone) && (

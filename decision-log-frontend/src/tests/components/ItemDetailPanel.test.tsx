@@ -143,6 +143,15 @@ describe('Story 13.22 · item review', () => {
     await user.click(within(reviewBlock()).getByRole('button', { name: 'Como funciona a revisão' }))
     expect(await screen.findByRole('tooltip')).toHaveTextContent(REVIEW_INFO)
   })
+
+  it('explains the item type with the rule the AI uses (Story 13.25)', async () => {
+    const user = userEvent.setup()
+    renderPanel(item({ id: 'p', item_type: 'decision', review_status: 'pending' }))
+    await user.click(screen.getByRole('button', { name: 'O que define este tipo' }))
+    const tip = await screen.findByRole('tooltip')
+    expect(tip).toHaveTextContent('como este projeto vai ser feito')
+    expect(tip).toHaveTextContent('Na dúvida, a IA marca decisão.')
+  })
 })
 
 describe('Story 13.22 · item review (en)', () => {
