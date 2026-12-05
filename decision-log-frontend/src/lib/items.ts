@@ -73,6 +73,25 @@ export function itemStage<T extends StageInput>(item: ProjectItem, stages: T[]):
   return stageForDate(stages, itemDate(item))
 }
 
+/** Story 13.29: why a milestone stays out of the public link. */
+export type PublicLinkExclusion = 'no_meeting' | 'internal_meeting' | 'pending'
+
+/**
+ * Story 13.29: null when the item shows on the public milestone link, else why not. Mirrors the
+ * backend's `public_items_filter()` (decision-log-backend/app/services/access.py): only approved
+ * items of a shared meeting leave the organization. Keep the two in step.
+ *
+ * Order: an item without a meeting can never appear, so that reason wins; then the meeting's
+ * visibility; then review. Missing `review_status` means approved (the API defaults it).
+ * Rejected items never reach the project lists, so "not approved" reads as pending.
+ */
+export function publicLinkExclusion(item: ProjectItem): PublicLinkExclusion | null {
+  if (!item.source) return 'no_meeting'
+  if (item.source.visibility !== 'shared') return 'internal_meeting'
+  if ((item.review_status ?? 'approved') !== 'approved') return 'pending'
+  return null
+}
+
 /** Newest first (ties: newest capture first). */
 export function byDateDesc(a: ProjectItem, b: ProjectItem): number {
   return itemDate(b).localeCompare(itemDate(a)) || b.created_at.localeCompare(a.created_at)
