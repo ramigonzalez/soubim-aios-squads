@@ -1,5 +1,7 @@
 # Handoff: Grilling Session on Client → Project → Block Structure
 
+> **Outcome (2026-12-05):** decided in [ADR 0001](../../architecture/adr/0001-project-blocks.md). Stories 13.31–13.34.
+
 **From:** Claude (session of 2026-12-04, with Rami)
 **For:** a grilling session (`/mattpocock-skills:grilling`) here or in a new window
 **Goal:** reach a shared design for how Promem models clients, projects and blocks (towers) before any story or code. The output is a set of settled decisions, then a story or an ADR.
