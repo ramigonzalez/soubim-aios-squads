@@ -2,7 +2,7 @@
  * Story 13.24 auto-advance: which item the panel opens after a review.
  */
 import { describe, expect, it } from 'vitest'
-import { nextPendingId } from '../../lib/items'
+import { byMeetingMoment, nextPendingId } from '../../lib/items'
 import { item } from '../project/fixtures'
 
 const S1 = { id: 's1', title: 'Reunião 1', type: 'meeting' as const, occurred_at: '2026-02-06T10:00:00' }
@@ -41,5 +41,31 @@ describe('nextPendingId', () => {
 
   it('ignores ids the page has not loaded', () => {
     expect(nextPendingId(['a', 'zz', 'd'], items, a)).toBe('d')
+  })
+})
+
+// Story 13.26
+describe('byMeetingMoment', () => {
+  const at = (id: string, timestamp: string | undefined, created_at = '2026-02-06T11:00:00') => item({ id, timestamp, created_at, source: S1 })
+
+  it('orders by timestamp (HH:MM:SS, H:MM:SS or M:SS), earliest first', () => {
+    const list = [at('c', '01:02:00'), at('a', '0:45'), at('b', '0:12:05')]
+    expect([...list].sort(byMeetingMoment).map((i) => i.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('puts items without a timestamp last, by created_at then id', () => {
+    const list = [at('z', undefined), at('y', '', '2026-02-06T11:00:05'), at('x', 'n/a'), at('w', '00:00:10'), at('v', undefined)]
+    expect([...list].sort(byMeetingMoment).map((i) => i.id)).toEqual(['w', 'v', 'x', 'z', 'y'])
+  })
+
+  it('breaks equal timestamps by created_at, then id', () => {
+    const list = [at('b', '00:05:00'), at('a', '00:05:00'), at('c', '00:05:00', '2026-02-06T10:59:00')]
+    expect([...list].sort(byMeetingMoment).map((i) => i.id)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('ignores the milestone and review state', () => {
+    const [first, second] = [at('a', '00:01:00'), at('b', '00:02:00')]
+    const toggled = [{ ...second, is_milestone: true }, { ...first, review_status: 'rejected' as const }]
+    expect(toggled.sort(byMeetingMoment).map((i) => i.id)).toEqual(['a', 'b'])
   })
 })

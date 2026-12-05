@@ -8,6 +8,7 @@ import type { ConsensusRow, ConsensusStatus } from '../design-system'
 import type { ProjectItem } from '../types/projectItem'
 import { toDate } from './format'
 import { stageForDate, type StageInput } from './stages'
+import { timestampToSeconds } from './transcript'
 
 /** Short headline, else the statement (V1 items only have decision_statement). */
 export function itemTitle(item: ProjectItem): string {
@@ -75,6 +76,22 @@ export function itemStage<T extends StageInput>(item: ProjectItem, stages: T[]):
 /** Newest first (ties: newest capture first). */
 export function byDateDesc(a: ProjectItem, b: ProjectItem): number {
   return itemDate(b).localeCompare(itemDate(a)) || b.created_at.localeCompare(a.created_at)
+}
+
+/**
+ * Story 13.26: the order of a meeting's items, by their moment in it (`timestamp`), earliest
+ * first; items without one go last. Ties: created_at, then id. Depends on nothing a review or
+ * a star changes, so the order never moves.
+ */
+export function byMeetingMoment(a: ProjectItem, b: ProjectItem): number {
+  const ta = timestampToSeconds(a.timestamp)
+  const tb = timestampToSeconds(b.timestamp)
+  if (ta !== tb) {
+    if (ta === null) return 1
+    if (tb === null) return -1
+    return ta - tb
+  }
+  return a.created_at.localeCompare(b.created_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 }
 
 /**

@@ -255,10 +255,12 @@ async def list_project_items(
         "item_type": ProjectItem.item_type,
     }.get(sort_by, ProjectItem.created_at)
 
+    # Story 13.26: id breaks ties (items of one extraction share created_at), so the
+    # order and the pages are the same on every call, even after a row is updated.
     if sort_order == "asc":
-        query = query.order_by(sort_col.asc())
+        query = query.order_by(sort_col.asc(), ProjectItem.id.asc())
     else:
-        query = query.order_by(sort_col.desc())
+        query = query.order_by(sort_col.desc(), ProjectItem.id.desc())
 
     # Apply pagination
     items = query.limit(limit).offset(offset).all()

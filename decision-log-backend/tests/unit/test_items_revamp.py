@@ -1,5 +1,6 @@
 """Promem revamp Phase 3b: source details on items, manual item title and date."""
 
+import uuid
 from datetime import datetime
 
 import pytest
@@ -99,3 +100,43 @@ def test_manual_item_keeps_title_and_date(client, pg_session: Session):
     assert body["title"] == "Manter o piso original do térreo"
     assert body["occurred_at"].startswith("2026-02-20")
     assert body["source_type"] == "manual_input"
+
+
+def test_items_with_equal_created_at_come_back_in_id_order_on_every_call_and_page(client, pg_session: Session):
+    """Story 13.26: id breaks created_at ties, so the order and the pages are stable."""
+    _, project, headers = _setup(pg_session)
+    created = datetime(2026, 2, 6, 10, 30)
+    ids = [uuid.uuid4() for _ in range(5)]
+    for n, item_id in enumerate(ids):
+        pg_session.add(
+            ProjectItem(
+                id=item_id,
+                project_id=project.id,
+                owner_organization_id=project.owner_organization_id,
+                statement=f"Item {n}",
+                who="Carlos",
+                item_type="decision",
+                source_type="meeting",
+                affected_disciplines=["structural"],
+                discipline="structural",
+                why="carga",
+                consensus={},
+                created_at=created,
+            )
+        )
+    pg_session.commit()
+    url = f"/api/projects/{project.id}/items"
+
+    def listed(**params):
+        return [i["id"] for i in client.get(url, headers=headers, params=params).json()["items"]]
+
+    newest_first = [str(i) for i in sorted(ids, reverse=True)]
+    assert listed() == newest_first
+    assert listed() == newest_first
+    assert listed(sort_order="asc") == list(reversed(newest_first))
+    assert listed(limit=2, offset=0) + listed(limit=2, offset=2) + listed(limit=2, offset=4) == newest_first
+
+    # updating a row (starring it) does not move it
+    pg_session.get(ProjectItem, ids[2]).is_milestone = True
+    pg_session.commit()
+    assert listed() == newest_first

@@ -23,9 +23,9 @@ vi.mock('../../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), p
 const api = apiModule.default as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', ReturnType<typeof vi.fn>>
 
 const ITEMS = [
-  item({ id: 'a1', statement: 'Shaft de prumadas ampliado', affected_disciplines: ['structural'], created_at: '2026-03-02T09:00:00', is_milestone: true }),
-  item({ id: 'a2', statement: 'Paleta da fachada', affected_disciplines: ['architecture'], created_at: '2026-03-01T09:00:00' }),
-  item({ id: 'a3', statement: 'Enviar memorial', item_type: 'action_item', owner: 'Lucia', due_date: '2026-02-20', affected_disciplines: ['structural'], created_at: '2026-02-01T09:00:00' }),
+  item({ id: 'a1', statement: 'Shaft de prumadas ampliado', timestamp: '00:01:00', affected_disciplines: ['structural'], created_at: '2026-03-02T09:00:00', is_milestone: true }),
+  item({ id: 'a2', statement: 'Paleta da fachada', timestamp: '00:02:00', affected_disciplines: ['architecture'], created_at: '2026-03-01T09:00:00' }),
+  item({ id: 'a3', statement: 'Enviar memorial', timestamp: '00:03:00', item_type: 'action_item', owner: 'Lucia', due_date: '2026-02-20', affected_disciplines: ['structural'], created_at: '2026-02-01T09:00:00' }),
 ]
 const base = { project_id: 'p1', project_name: 'Residential Tower Alpha', status: 'pending', included: false, created_at: '2026-03-02T14:05:00', approved_by_name: null, approved_at: null, rejected_by_name: null, rejected_at: null, extraction_error: null, extracted_item_count: 0, can_review: true, candidates_ready: true }
 const PENDING = [
