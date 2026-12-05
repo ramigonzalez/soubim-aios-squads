@@ -7,11 +7,21 @@ import { useMutation, useQuery, useQueryClient } from 'react-query'
 import api from '../services/api'
 import type { MeetingVisibility } from '../types/projectItem'
 
-export interface MeetingRecording {
+export interface MeetingRecordingLink {
   /** "file": stored recording streamed by the API (signed, expiring URL); "external": e.g. Fathom share link */
   type: 'file' | 'external'
   url: string
 }
+
+/**
+ * Story 13.27: recording storage failed (credentials, network, provider down). The recording is not
+ * lost; the viewer keeps the player area with a calm notice instead of the external link.
+ */
+export interface MeetingRecordingUnavailable {
+  type: 'unavailable'
+}
+
+export type MeetingRecording = MeetingRecordingLink | MeetingRecordingUnavailable
 
 export interface Meeting {
   id: string
@@ -44,7 +54,7 @@ export interface Meeting {
  * Absolute URL for a stored recording. S3 recordings come as a presigned absolute URL (Story 13.1)
  * and are used as is; local storage returns a signed path under /api, served by the API origin.
  */
-export function recordingSrc(recording: MeetingRecording): string {
+export function recordingSrc(recording: MeetingRecordingLink): string {
   if (recording.type === 'external' || /^https?:\/\//i.test(recording.url)) return recording.url
   const apiOrigin = new URL(api.defaults.baseURL || window.location.origin, window.location.origin).origin
   return `${apiOrigin}${recording.url}`

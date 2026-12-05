@@ -112,6 +112,7 @@ PLATFORM_CALLS = [
     ("get", "/api/platform/invitations", None),
     ("post", "/api/platform/invitations", {"email": "ceo@newco.com", "organization_name": "NewCo"}),
     ("delete", "/api/platform/invitations/{random}", None),
+    ("get", "/api/platform/storage-health", None),  # Story 13.27
 ]
 
 

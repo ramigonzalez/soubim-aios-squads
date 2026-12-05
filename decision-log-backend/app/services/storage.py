@@ -12,7 +12,8 @@ SeaweedFS: filer TTL), e.g. prefix `org/` expire after 90 days.
 import logging
 import os
 import threading
-from typing import Any, Optional
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
 
 from app.config import settings
 
@@ -126,6 +127,45 @@ class _CountingReader:
         return data
 
 
+NOT_FOUND_CODES = ("404", "NoSuchKey", "NotFound")
+
+
+def error_code(exc: BaseException) -> str:
+    """Provider error code (e.g. ``SignatureDoesNotMatch``), else the exception class name.
+
+    Only the code: provider messages and the client config (keys) are never returned or logged here.
+    """
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        code = (response.get("Error") or {}).get("Code")
+        if code:
+            return str(code)
+    return exc.__class__.__name__
+
+
+def is_not_found(exc: BaseException) -> bool:
+    """True for a "no such object" answer (404 / NoSuchKey), as opposed to a storage failure."""
+    return getattr(exc, "response", None) is not None and error_code(exc) in NOT_FOUND_CODES
+
+
+def health_check() -> Dict[str, Any]:
+    """Story 13.27: one cheap read (list one object in the bucket), for the platform admin page.
+
+    ``{status: "ok" | "failing" | "not_configured", error_code, checked_at}``. No secrets: the
+    error code only, never the provider message or the credentials.
+    """
+    checked_at = datetime.now(timezone.utc).isoformat()
+    if not is_enabled():
+        return {"status": "not_configured", "error_code": None, "checked_at": checked_at}
+    try:
+        get_client().list_objects_v2(Bucket=settings.s3_bucket, MaxKeys=1)
+    except Exception as exc:
+        code = error_code(exc)
+        logger.warning("Recording storage health check failed: %s", code)
+        return {"status": "failing", "error_code": code, "checked_at": checked_at}
+    return {"status": "ok", "error_code": None, "checked_at": checked_at}
+
+
 def head(key: str) -> Optional[dict]:
     """Object metadata ({size, content_type}) or None if it does not exist."""
     from botocore.exceptions import ClientError
@@ -133,7 +173,7 @@ def head(key: str) -> Optional[dict]:
     try:
         meta = get_client().head_object(Bucket=settings.s3_bucket, Key=key)
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+        if exc.response.get("Error", {}).get("Code") in NOT_FOUND_CODES:
             return None
         raise StorageError(str(exc)) from exc
     return {"size": meta["ContentLength"], "content_type": meta.get("ContentType")}

@@ -219,7 +219,8 @@
       "topic": "Tópico: assunto discutido. Sugestões feitas no meio da conversa ficam no texto do tópico.",
       "idea": "Ideia: o item é a própria proposta, para desenvolver ou avaliar depois. Se foi aceita na hora, vira decisão.",
       "information": "Informação: um fato que não define o projeto, como andamento, o que outra empresa fez ou uma condição externa."
-    }
+    },
+    "listenUnavailable": "Gravação indisponível no momento"
   },
   "toast": {
     "milestoneOn": "Marcado como marco",
@@ -401,7 +402,8 @@
     "addedBy": "Adicionada por {{name}}",
     "versions": "Versões da extração",
     "error": "Não foi possível abrir esta reunião",
-    "errorText": "Ela pode ter sido removida ou você não tem acesso a ela."
+    "errorText": "Ela pode ter sido removida ou você não tem acesso a ela.",
+    "recordingUnavailable": "Gravação indisponível no momento. Tente de novo em alguns minutos."
   },
   "projectsPage": {
     "eyebrow": "{{org}}",

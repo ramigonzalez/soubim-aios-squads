@@ -240,6 +240,7 @@ describe('Story 13.20 · IA e processamento (platform page)', () => {
       if (url === '/platform/llm-credits') return Promise.resolve({ data: credit })
       if (url === '/platform/processing-failures') return Promise.resolve({ data: { failures } })
       if (url === '/platform/extraction-metrics') return Promise.resolve({ data: { runs: [], totals: { '7d': EMPTY_TOTALS, '30d': EMPTY_TOTALS } } })  // Story 13.23
+      if (url === '/platform/storage-health') return Promise.resolve({ data: { status: 'ok', error_code: null, checked_at: '2026-12-04T14:00:00Z' } })  // Story 13.27
       throw new Error(`unexpected GET ${url}`)
     })
   }

@@ -219,7 +219,8 @@
       "topic": "Topic: a subject discussed. Suggestions made during the discussion go in the topic's text.",
       "idea": "Idea: the item is the proposal itself, to be developed or evaluated later. If it was accepted on the spot, it becomes a decision.",
       "information": "Information: a fact that does not define the project, such as status, what another company did or an outside condition."
-    }
+    },
+    "listenUnavailable": "The recording is unavailable right now"
   },
   "toast": {
     "milestoneOn": "Marked as milestone",
@@ -401,7 +402,8 @@
     "addedBy": "Added by {{name}}",
     "versions": "Extraction versions",
     "error": "Could not open this meeting",
-    "errorText": "It may have been removed or you have no access to it."
+    "errorText": "It may have been removed or you have no access to it.",
+    "recordingUnavailable": "The recording is unavailable right now. Try again in a few minutes."
   },
   "projectsPage": {
     "eyebrow": "{{org}}",

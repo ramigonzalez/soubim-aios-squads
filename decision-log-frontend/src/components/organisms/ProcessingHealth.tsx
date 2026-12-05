@@ -4,12 +4,20 @@
  * the failures of the last two weeks with the real reason code, the raw error and the evidence of a
  * failed extraction. Customers only ever see the plain-language message.
  * Story 13.23: Extrações e custo (duration, model calls, tokens and cost of recent extractions, 7 / 30-day totals).
+ * Story 13.27: Armazenamento de gravações (OK / Falhando with the error code), checked on page load.
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Banner, Button, EmptyState, ErrorState, Icons, SkeletonRows } from '../../design-system'
 import { ExtractionCosts } from './ExtractionCosts'
-import { useLlmCredit, useProcessingFailures, type LlmCredit, type ProcessingFailure } from '../../hooks/usePlatform'
+import {
+  useLlmCredit,
+  useProcessingFailures,
+  useStorageHealth,
+  type LlmCredit,
+  type ProcessingFailure,
+  type StorageHealth,
+} from '../../hooks/usePlatform'
 import { formatDayTime } from '../../lib/format'
 
 const usd = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
@@ -26,6 +34,31 @@ function Credit({ credit }: { credit: LlmCredit }) {
         {credit.scope && <span className="text-caption text-ink-2">{t(`health.creditScope.${credit.scope}`)}</span>}
       </p>
       {credit.low && <Banner tone="danger">{t('health.creditLow', { threshold: credit.warning_below_usd })}</Banner>}
+    </div>
+  )
+}
+
+const STORAGE_TONES = { ok: 'success', failing: 'danger', not_configured: 'neutral' } as const
+
+/** Story 13.27: recording storage OK / Falhando, the error code, when it was checked, and who fixes it. */
+function Storage({ health }: { health: StorageHealth }) {
+  const { t } = useTranslation('platform')
+  const Icon = health.status === 'ok' ? Icons.check : health.status === 'failing' ? Icons.warning : Icons.info
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex flex-wrap items-center gap-2">
+        <Badge tone={STORAGE_TONES[health.status]} icon={<Icon aria-hidden />}>
+          {t(`health.storageStatus.${health.status}`)}
+        </Badge>
+        {health.error_code && (
+          <Badge tone="danger" mono>
+            {health.error_code}
+          </Badge>
+        )}
+        <span className="font-mono text-mono-sm text-ink-2">{t('health.storageChecked', { time: formatDayTime(health.checked_at) })}</span>
+      </p>
+      {health.status === 'failing' && <Banner tone="danger">{t('health.storageFix')}</Banner>}
+      {health.status === 'not_configured' && <p className="text-small text-ink-2">{t('health.storageNotConfigured')}</p>}
     </div>
   )
 }
@@ -79,6 +112,7 @@ function FailureRow({ failure }: { failure: ProcessingFailure }) {
 export function ProcessingHealth() {
   const { t } = useTranslation('platform')
   const credit = useLlmCredit()
+  const storage = useStorageHealth()
   const failures = useProcessingFailures()
   const list = failures.data ?? []
   const alerts = list.filter((f) => f.alert).length
@@ -100,6 +134,17 @@ export function ProcessingHealth() {
           <p className="text-small text-danger-ink">{t('health.creditError')}</p>
         ) : (
           <Credit credit={credit.data} />
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="text-label uppercase text-ink-2">{t('health.storage')}</h3>
+        {storage.isLoading ? (
+          <SkeletonRows rows={1} rowClassName="h-row-2" />
+        ) : storage.isError || !storage.data ? (
+          <p className="text-small text-danger-ink">{t('health.storageError')}</p>
+        ) : (
+          <Storage health={storage.data} />
         )}
       </div>
 
