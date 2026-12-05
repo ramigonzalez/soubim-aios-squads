@@ -171,6 +171,14 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 | 13.27 | "Gravação indisponível" Instead of a Silent Link, and Storage Health for Operators | S | Medium | Draft |
 | 13.28 | Disciplines: "Cliente" Becomes Coordenação (COR), New Compatibilização (COM) | S | Medium | Draft (blocked: Climatização, Gabi) |
 | 13.29 | Marcos: Say Which Milestones Stay Out of the Public Link, and Why | XS | Medium | Draft |
+| 13.31 | Blocks Inside a Project: Model, Migration and Project Form | L | High | Draft (tag `v0.0.1` first) |
+| 13.32 | Blocks in Ingestion and Review, With an Audit Trail | M | High | Draft (after 13.31) |
+| 13.33 | Block Selector Across Project Views and the Public Link | L | High | Draft (after 13.32; ships `v1.0.0`) |
+| 13.34 | Idea: Promote an Item to a Standard (Organization, Client, Project) | — | Low | Idea |
+
+**Blocks track (13.31–13.34):**
+- A project is a development (empreendimento), with optional blocks, each with its own schedule. Decisions: [ADR 0001](../../architecture/adr/0001-project-blocks.md).
+- The current app is tagged `v0.0.1` before 13.31. Blocks ship as `v1.0.0`.
 
 ### Agent Assignment
 
