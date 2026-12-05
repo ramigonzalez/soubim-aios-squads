@@ -166,7 +166,11 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 | 13.22 | Meeting Viewer Fixes: Video, Item Panel, Summary, Review Wording | S | High | Draft |
 | 13.23 | Dynamic Output Cap, One Escalation Retry, and Run Metrics for Admins | S | High | Draft |
 | 13.24 | Second Opinion on Extracted Items (JEV) and Review by Exception | M | High | Draft |
-| 13.25 | Item Type Tie-Break Rules (validated by Gabi) | XS | High | Draft |
+| 13.25 | Item Type Tie-Break Rules (validated by Gabi) | XS | High | Done |
+| 13.26 | Histórico: "Confirmar N" Respects Filters, Stable Item Order | XS | High | Done |
+| 13.27 | "Gravação indisponível" Instead of a Silent Link, and Storage Health for Operators | S | Medium | Draft |
+| 13.28 | Disciplines: "Cliente" Becomes Coordenação (COR), New Compatibilização (COM) | S | Medium | Draft (blocked: Climatização, Gabi) |
+| 13.29 | Marcos: Say Which Milestones Stay Out of the Public Link, and Why | XS | Medium | Draft |
 
 ### Agent Assignment
 
