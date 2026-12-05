@@ -267,7 +267,7 @@ export default function ProjectMeetingViewer() {
             data-testid="recording-unavailable"
           >
             <Unavailable className="h-8 w-8 text-ink-3" strokeWidth={1.25} aria-hidden />
-            <p className="max-w-[360px] text-small text-ink-2 [text-wrap:pretty]">{t('viewer.recordingUnavailable')}</p>
+            <p className="max-w-sm text-small text-ink-2 [text-wrap:pretty]">{t('viewer.recordingUnavailable')}</p>
           </div>
         )}
         {duration > 0 && (
