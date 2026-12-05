@@ -103,7 +103,7 @@ export function StageTimeline({ stages, todayLabel, today = new Date(), selected
 
 function TodayMarker({ label }: { label: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 py-1.5" role="note">
+    <div className="flex items-center gap-2 py-1.5" role="note" data-export-exclude>
       <span className="whitespace-nowrap rounded-sm bg-accent px-2 py-0.5 font-mono text-mono-sm uppercase text-on-dark print:[print-color-adjust:exact]">
         {label}
       </span>
