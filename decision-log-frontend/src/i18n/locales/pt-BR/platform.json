@@ -132,7 +132,17 @@
     "evidence": "Evidência da extração",
     "tokens": "Entrada {{input}} · saída {{output}} tokens · parada: {{stop}}",
     "outputHead": "Início da resposta",
-    "outputTail": "Fim da resposta"
+    "outputTail": "Fim da resposta",
+    "storage": "Armazenamento de gravações",
+    "storageStatus": {
+      "ok": "OK",
+      "failing": "Falhando",
+      "not_configured": "Não configurado"
+    },
+    "storageChecked": "verificado {{time}}",
+    "storageFix": "Quem resolve: a operação. Gere uma nova chave de aplicação no provedor de armazenamento e atualize as variáveis compartilhadas S3_* no Railway. As gravações não se perdem.",
+    "storageNotConfigured": "Sem armazenamento configurado: as gravações ficam no disco do servidor.",
+    "storageError": "Não foi possível verificar o armazenamento."
   },
   "costs": {
     "title": "Extrações e custo",

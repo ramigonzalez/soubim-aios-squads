@@ -222,6 +222,71 @@ class TestMeetingEndpoint:
         monkeypatch.setattr(storage, "find_key", boom)
         assert self.get(db_session, source, user)["recording"]["url"].startswith("/api/recordings/")
 
+    # ─── Story 13.27: "storage failed" is not "no recording" ───────────────────
+
+    def _external_source(self, db, org):
+        source = make_source(db, org.id)
+        source.recording_url = "https://fathom.example/share/abc"
+        db.commit()
+        return source
+
+    def test_lookup_error_is_unavailable_not_the_external_link(self, db_session, user, org, fake_s3, monkeypatch):
+        from tests.unit.test_storage_health import captured_logs
+
+        source = self._external_source(db_session, org)
+
+        def denied(**kwargs):
+            raise ClientError({"Error": {"Code": "SignatureDoesNotMatch", "Message": "bad signature"}}, "ListObjectsV2")
+
+        monkeypatch.setattr(fake_s3, "list_objects_v2", denied)
+        with captured_logs("app.services.recordings") as logs:
+            data = self.get(db_session, source, user)
+        assert data["recording"] == {"type": "unavailable"}
+        assert "Recording storage lookup failed" in logs.text  # still logged
+        assert data["transcript"] == "x" and data["summary"] == "s"  # the rest of the meeting is unaffected
+
+    def test_network_error_is_unavailable(self, db_session, user, org, fake_s3, monkeypatch):
+        from botocore.exceptions import EndpointConnectionError
+
+        source = self._external_source(db_session, org)
+
+        def unreachable(**kwargs):
+            raise EndpointConnectionError(endpoint_url="http://s3.test")
+
+        monkeypatch.setattr(fake_s3, "list_objects_v2", unreachable)
+        assert self.get(db_session, source, user)["recording"] == {"type": "unavailable"}
+
+    def test_no_object_keeps_the_external_link(self, db_session, user, org, fake_s3):
+        source = self._external_source(db_session, org)
+        assert self.get(db_session, source, user)["recording"] == {"type": "external", "url": "https://fathom.example/share/abc"}
+
+    def test_no_such_key_answer_is_no_object(self, db_session, user, org, fake_s3, monkeypatch):
+        source = self._external_source(db_session, org)
+
+        def missing(**kwargs):
+            raise ClientError({"Error": {"Code": "NoSuchKey", "Message": "Not Found"}}, "ListObjectsV2")
+
+        monkeypatch.setattr(fake_s3, "list_objects_v2", missing)
+        assert self.get(db_session, source, user)["recording"]["type"] == "external"
+
+    def test_object_is_a_file(self, db_session, user, org, fake_s3):
+        source = self._external_source(db_session, org)
+        fake_s3.objects[storage.recording_key(str(org.id), str(source.id))] = b"video"
+        assert self.get(db_session, source, user)["recording"]["type"] == "file"
+
+    def test_lookup_raises_unavailable_with_the_code(self, fake_s3, monkeypatch):
+        def denied(**kwargs):
+            raise ClientError({"Error": {"Code": "SignatureDoesNotMatch", "Message": "bad"}}, "ListObjectsV2")
+
+        monkeypatch.setattr(fake_s3, "list_objects_v2", denied)
+        with pytest.raises(recordings.RecordingStorageUnavailable, match="SignatureDoesNotMatch"):
+            recordings.storage_recording_url("o1", "s1")
+
+    def test_lookup_without_storage_or_object_is_none(self, fake_s3, monkeypatch):
+        assert recordings.storage_recording_url("o1", "s1") is None
+        monkeypatch.setattr(settings, "s3_bucket", None)
+        assert recordings.storage_recording_url("o1", "s1") is None
+
 
 class TestScripts:
     @pytest.fixture(autouse=True)

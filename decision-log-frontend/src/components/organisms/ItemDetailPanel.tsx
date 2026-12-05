@@ -71,6 +71,8 @@ export interface ItemDetailPanelProps {
   onReviewed?: (item: ProjectItem) => void
   /** Story 13.24: no pending item is left in this item's source */
   allReviewed?: boolean
+  /** Story 13.27: the meeting viewer's recording is temporarily unavailable: "Ouvir trecho" is disabled */
+  recordingUnavailable?: boolean
 }
 
 const typing = (target: EventTarget | null) =>
@@ -275,6 +277,7 @@ function ItemBody({
   mobile,
   controls,
   allReviewed,
+  recordingUnavailable,
 }: ItemDetailPanelProps & { item: ProjectItem; tab: string; onTabChange: (tab: string) => void; mobile: boolean; controls: ReviewControls }) {
   const { t } = useTranslation(['project', 'common'])
   // Story 13.24: while a reviewer decides, the review block holds the item's fields, so the
@@ -331,11 +334,20 @@ function ItemBody({
               label: t('panel.recording'),
               value:
                 !mobile && meetingHref && seconds != null ? (
-                  <Link to={meetingHref} className="inline-flex items-center gap-1.5 font-medium text-accent hover:text-accent-strong">
-                    <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                    <span className="font-mono text-mono">{formatClock(seconds)}</span>
-                    {t('panel.listen')}
-                  </Link>
+                  recordingUnavailable ? (
+                    // Story 13.27: not a link while the recording is unavailable
+                    <span aria-disabled="true" title={t('panel.listenUnavailable')} className="inline-flex items-center gap-1.5 font-medium text-ink-3">
+                      <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                      <span className="font-mono text-mono">{formatClock(seconds)}</span>
+                      {t('panel.listen')}
+                    </span>
+                  ) : (
+                    <Link to={meetingHref} className="inline-flex items-center gap-1.5 font-medium text-accent hover:text-accent-strong">
+                      <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                      <span className="font-mono text-mono">{formatClock(seconds)}</span>
+                      {t('panel.listen')}
+                    </Link>
+                  )
                 ) : null,
             },
             { label: t('panel.due'), value: !reviewing && item.item_type === 'action_item' && item.due_date ? <DueBadge due={item.due_date} done={item.is_done} /> : null },
@@ -353,12 +365,18 @@ function ItemBody({
         />
       </div>
 
-      {mobile && meetingHref && seconds != null && (
+      {mobile && meetingHref && seconds != null && !recordingUnavailable && (
         <Button asChild size="lg" className="w-full text-accent">
           <Link to={meetingHref}>
             <Play aria-hidden />
             {t('panel.listenExcerpt', { time: formatClock(seconds) })}
           </Link>
+        </Button>
+      )}
+      {mobile && meetingHref && seconds != null && recordingUnavailable && (
+        <Button size="lg" className="w-full" disabled title={t('panel.listenUnavailable')}>
+          <Play aria-hidden />
+          {t('panel.listenExcerpt', { time: formatClock(seconds) })}
         </Button>
       )}
       {mobile && item.item_type === 'action_item' && (

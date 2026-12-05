@@ -24,9 +24,11 @@ export interface ProjectItemPanelProps {
   canReview: boolean
   /** The page's list has loaded: only then is a missing item fetched on its own */
   listReady: boolean
+  /** Story 13.27: the meeting viewer's recording is temporarily unavailable ("Ouvir trecho" disabled) */
+  recordingUnavailable?: boolean
 }
 
-export function ProjectItemPanel({ projectId, items, panel, stages, canManage, canReview, listReady }: ProjectItemPanelProps) {
+export function ProjectItemPanel({ projectId, items, panel, stages, canManage, canReview, listReady, recordingUnavailable }: ProjectItemPanelProps) {
   const listed = panel.itemId ? items.find((i) => i.id === panel.itemId) : undefined
   const fetched = useProjectItem(projectId, panel.itemId, listReady && !!panel.itemId && !listed)
   const actions = useItemActions(projectId)
@@ -60,6 +62,7 @@ export function ProjectItemPanel({ projectId, items, panel, stages, canManage, c
       onToggleDone={actions.toggleDone}
       onReviewed={onReviewed}
       allReviewed={!!item && allReviewedFor === item.id}
+      recordingUnavailable={recordingUnavailable}
     />
   )
 }

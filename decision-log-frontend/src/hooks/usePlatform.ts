@@ -125,6 +125,24 @@ export function useProcessingFailures() {
   )
 }
 
+// ─── Story 13.27: recording storage health ──────────────────────────────────
+
+export interface StorageHealth {
+  status: 'ok' | 'failing' | 'not_configured'
+  /** Provider error code (e.g. SignatureDoesNotMatch) when failing; never a key or the provider message */
+  error_code: string | null
+  checked_at: string
+}
+
+/** One cheap list-objects call on the backend each time the page loads (no background job). */
+export function useStorageHealth() {
+  return useQuery<StorageHealth, Error>(
+    'platformStorageHealth',
+    async () => (await api.get<StorageHealth>('/platform/storage-health')).data,
+    { retry: false, staleTime: 0, refetchOnWindowFocus: false }
+  )
+}
+
 // ─── Story 13.23: extraction run metrics ────────────────────────────────────
 
 export type CostSource = 'actual' | 'estimated'

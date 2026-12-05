@@ -95,6 +95,8 @@ export default function ProjectMeetingViewer() {
   const [rate, setRate] = useState(1)
   const [follow, setFollow] = useState(true)
   const hasVideo = meeting?.recording?.type === 'file'
+  // Story 13.27: storage failed; the player area stays with a calm notice, "Ouvir trecho" is disabled
+  const recordingUnavailable = meeting?.recording?.type === 'unavailable'
   const duration = videoDuration || (meeting?.duration_minutes ?? 0) * 60 || (turns.length ? turns[turns.length - 1].start + 30 : 0)
 
   const scrollToTurn = useCallback((index: number, smooth = true) => {
@@ -190,6 +192,7 @@ export default function ProjectMeetingViewer() {
   })
   const candidates = meeting.speaker_candidates ?? []
   const External = Icons.link
+  const Unavailable = Icons.meetings
 
   return (
     <PageContainer>
@@ -242,7 +245,7 @@ export default function ProjectMeetingViewer() {
       )}
 
       <div className="flex flex-col gap-3">
-        {hasVideo && meeting.recording && (
+        {meeting.recording?.type === 'file' && (
           <video
             ref={videoRef}
             src={recordingSrc(meeting.recording)}
@@ -256,6 +259,16 @@ export default function ProjectMeetingViewer() {
             className="max-h-96 w-full rounded-lg bg-ink"
             data-testid="meeting-video"
           />
+        )}
+        {recordingUnavailable && (
+          <div
+            role="status"
+            className="flex aspect-video max-h-96 w-full flex-col items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-6 text-center"
+            data-testid="recording-unavailable"
+          >
+            <Unavailable className="h-8 w-8 text-ink-3" strokeWidth={1.25} aria-hidden />
+            <p className="max-w-[360px] text-small text-ink-2 [text-wrap:pretty]">{t('viewer.recordingUnavailable')}</p>
+          </div>
         )}
         {duration > 0 && (
           <PlayerBar
@@ -422,6 +435,7 @@ export default function ProjectMeetingViewer() {
         canManage={!!project?.can_manage}
         canReview={!!project?.can_review}
         listReady={!!itemsQuery.data}
+        recordingUnavailable={recordingUnavailable}
       />
     </PageContainer>
   )

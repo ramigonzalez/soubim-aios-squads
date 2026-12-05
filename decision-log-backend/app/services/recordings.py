@@ -46,16 +46,30 @@ def org_id_for_source(db, source) -> Optional[str]:
     return str(org) if org else None
 
 
+class RecordingStorageUnavailable(Exception):
+    """Storage is configured but the lookup failed (credentials, network, provider down) — Story 13.27.
+
+    Not the same as "no object for this source": the recording may well be stored and intact.
+    """
+
+
 def storage_recording_url(org_id: Optional[str], source_id: str) -> Optional[str]:
-    """Presigned storage URL if storage is enabled and the object exists; else None (local fallback)."""
+    """Presigned storage URL if storage is enabled and the object exists.
+
+    None when storage is disabled or there is no object for this source (the caller falls back to
+    the local file, then the external link). Raises ``RecordingStorageUnavailable`` when storage
+    fails, so the viewer can say "unavailable" instead of silently showing the external link.
+    """
     if not storage.is_enabled():
         return None
     try:
         key = storage.find_key(storage.recording_prefix(org_id, source_id))
         return storage.presigned_get(key, LINK_TTL_SECONDS) if key else None
-    except Exception:  # storage down must not break the meeting viewer
+    except Exception as exc:
+        if storage.is_not_found(exc):
+            return None
         logger.exception("Recording storage lookup failed for source %s", source_id)
-        return None
+        raise RecordingStorageUnavailable(storage.error_code(exc)) from exc
 
 
 def _signature(source_id: str, expires: int) -> str:

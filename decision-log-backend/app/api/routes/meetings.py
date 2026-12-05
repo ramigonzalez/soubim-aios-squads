@@ -32,6 +32,7 @@ from app.database.models import TranscriptSpeakerCorrection
 from app.services.project_externals import external_user_ids
 from app.services.thumbnails import thumbnail_url
 from app.services.recordings import (
+    RecordingStorageUnavailable,
     org_id_for_source,
     recording_file,
     signed_recording_path,
@@ -51,11 +52,17 @@ async def get_meeting(source_id: UUID, db: Session = Depends(get_db), user=Depen
     source = require_source_access(db, user, source_id)
 
     recording = None
-    storage_url = storage_recording_url(org_id_for_source(db, source), str(source.id))
+    try:
+        storage_url = storage_recording_url(org_id_for_source(db, source), str(source.id))
+        storage_failed = False
+    except RecordingStorageUnavailable:  # Story 13.27: logged in the service; the recording is not lost
+        storage_url, storage_failed = None, True
     if storage_url:  # Story 13.1: presigned storage link (Range works natively)
         recording = {"type": "file", "url": storage_url}
     elif recording_file(str(source.id)):
         recording = {"type": "file", "url": f"/api{signed_recording_path(str(source.id))}"}
+    elif storage_failed:  # Story 13.27: say "unavailable" instead of swapping the player for the external link
+        recording = {"type": "unavailable"}
     elif source.recording_url:
         recording = {"type": "external", "url": source.recording_url}
 

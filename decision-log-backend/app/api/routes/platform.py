@@ -19,6 +19,7 @@ from app.database.session import get_db
 from app.services import invitations as inv
 from app.services import llm_credits as llm_credits_service
 from app.services import platform
+from app.services import storage as storage_service
 from app.services.access import require_platform_operator
 
 
@@ -74,6 +75,14 @@ def extraction_metrics(db: Session = Depends(get_db)):
 def llm_credits():
     """Story 13.20: OpenRouter credit left, with a warning below LLM_CREDIT_WARNING_USD. Never the key."""
     return llm_credits_service.credit_status()
+
+
+@router.get("/storage-health")
+def storage_health():
+    """Story 13.27: recording storage OK / failing, with the error code and when it was checked.
+
+    One list-objects call (one key) per page load; no background job. Never a key or the provider message."""
+    return storage_service.health_check()
 
 
 @router.get("/organizations")

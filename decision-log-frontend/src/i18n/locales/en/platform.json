@@ -132,7 +132,17 @@
     "evidence": "Extraction evidence",
     "tokens": "Input {{input}} · output {{output}} tokens · stop: {{stop}}",
     "outputHead": "Start of the answer",
-    "outputTail": "End of the answer"
+    "outputTail": "End of the answer",
+    "storage": "Recording storage",
+    "storageStatus": {
+      "ok": "OK",
+      "failing": "Failing",
+      "not_configured": "Not configured"
+    },
+    "storageChecked": "checked {{time}}",
+    "storageFix": "Who fixes it: the operations team. Create a new application key at the storage provider and update the S3_* shared variables in Railway. Recordings are not lost.",
+    "storageNotConfigured": "No storage configured: recordings stay on the server's disk.",
+    "storageError": "Could not check the storage."
   },
   "costs": {
     "title": "Extractions and cost",
