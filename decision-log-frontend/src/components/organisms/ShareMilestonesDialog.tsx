@@ -10,11 +10,14 @@ import { useAllProjectItems } from '../../hooks/useAllProjectItems'
 import { useProject } from '../../hooks/useProject'
 import { usePublicLinkActions, usePublicLinks, type ExpiryChoice, type PublicLink } from '../../hooks/useShare'
 import { formatFullDate, formatList } from '../../lib/format'
+import { publicLinkExclusion, type PublicLinkExclusion } from '../../lib/items'
 import { layoutStages } from '../../lib/stages'
 
 export function linkUrl(token: string) {
   return `${window.location.origin}/m/${token}`
 }
+
+const EXCLUSION_ORDER: PublicLinkExclusion[] = ['internal_meeting', 'pending', 'no_meeting']
 
 /** The current choice for a link: "never" when it has no expiry, else the closer of 30 / 90 days. */
 function choiceOf(link: PublicLink): ExpiryChoice {
@@ -33,7 +36,11 @@ export function ShareMilestonesDialog({ projectId, open, onOpenChange }: { proje
   const [copied, setCopied] = useState(false)
   const [confirmRevoke, setConfirmRevoke] = useState(false)
   const link = links.data?.[0]
-  const milestones = (items.data?.items ?? []).filter((i) => i.is_milestone).length
+  // Story 13.29: the preview counts only what the client sees; the rest is summed up by reason
+  const allMilestones = (items.data?.items ?? []).filter((i) => i.is_milestone)
+  const excluded = allMilestones.map(publicLinkExclusion).filter((r): r is PublicLinkExclusion => r !== null)
+  const milestones = allMilestones.length - excluded.length
+  const excludedReasons = EXCLUSION_ORDER.map((reason) => ({ reason, count: excluded.filter((r) => r === reason).length })).filter((r) => r.count > 0)
   const stages = project?.stages ?? []
   const layout = layoutStages(stages)
   const failed = create.isError || setExpiry.isError || revoke.isError
@@ -87,6 +94,14 @@ export function ShareMilestonesDialog({ projectId, open, onOpenChange }: { proje
             </span>
           </span>
         </a>
+        {excluded.length > 0 && (
+          <p className="text-caption text-ink-2">
+            {t('share.excluded', {
+              count: excluded.length,
+              reasons: excludedReasons.map(({ reason, count }) => t(`share.excludedReason.${reason}`, { count })).join(', '),
+            })}
+          </p>
+        )}
 
         {links.isLoading ? null : !link ? (
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">

@@ -1,8 +1,9 @@
 /**
  * Story 13.24 auto-advance: which item the panel opens after a review.
+ * Story 13.29: why a milestone stays out of the public link.
  */
 import { describe, expect, it } from 'vitest'
-import { byMeetingMoment, nextPendingId } from '../../lib/items'
+import { byMeetingMoment, nextPendingId, publicLinkExclusion } from '../../lib/items'
 import { item } from '../project/fixtures'
 
 const S1 = { id: 's1', title: 'Reunião 1', type: 'meeting' as const, occurred_at: '2026-02-06T10:00:00' }
@@ -67,5 +68,36 @@ describe('byMeetingMoment', () => {
     const [first, second] = [at('a', '00:01:00'), at('b', '00:02:00')]
     const toggled = [{ ...second, is_milestone: true }, { ...first, review_status: 'rejected' as const }]
     expect(toggled.sort(byMeetingMoment).map((i) => i.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('publicLinkExclusion', () => {
+  const shared = { ...S1, visibility: 'shared' as const }
+  const internal = { ...S1, visibility: 'internal' as const }
+
+  it('is null for an approved item of a shared meeting', () => {
+    expect(publicLinkExclusion(item({ source: shared, review_status: 'approved' }))).toBeNull()
+  })
+
+  it('treats a missing review status as approved', () => {
+    expect(publicLinkExclusion(item({ source: shared, review_status: undefined }))).toBeNull()
+  })
+
+  it('flags an internal meeting (and a meeting without visibility, the default)', () => {
+    expect(publicLinkExclusion(item({ source: internal }))).toBe('internal_meeting')
+    expect(publicLinkExclusion(item({ source: S1 }))).toBe('internal_meeting')
+  })
+
+  it('flags a pending item of a shared meeting', () => {
+    expect(publicLinkExclusion(item({ source: shared, review_status: 'pending' }))).toBe('pending')
+  })
+
+  it('names the meeting first when both block', () => {
+    expect(publicLinkExclusion(item({ source: internal, review_status: 'pending' }))).toBe('internal_meeting')
+  })
+
+  it('flags an item without a meeting, even when pending', () => {
+    expect(publicLinkExclusion(item({ source: null }))).toBe('no_meeting')
+    expect(publicLinkExclusion(item({ source: null, review_status: 'pending' }))).toBe('no_meeting')
   })
 })

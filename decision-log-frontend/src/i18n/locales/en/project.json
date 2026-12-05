@@ -118,7 +118,15 @@
     "emptyFilteredText": "Try another type, discipline or source.",
     "error": "Could not load the timeline",
     "meta": "{{type}} · {{who}} · {{source}}",
-    "updated": "updated on {{date}}"
+    "updated": "updated on {{date}}",
+    "publicLink": {
+      "marker": "Not in link",
+      "reason": {
+        "internal_meeting": "Internal meeting. To show in the link, an organization admin marks the meeting as shared.",
+        "pending": "Awaiting confirmation. Shows in the link once confirmed.",
+        "no_meeting": "Item without a meeting. Items added by hand don't show in the link."
+      }
+    }
   },
   "panel": {
     "title": "Item detail",
@@ -551,7 +559,17 @@
     "revoked": "Link revoked",
     "cancel": "Cancel",
     "error": "Could not update the link. Try again.",
-    "logoSlot": "Firm logo"
+    "logoSlot": "Firm logo",
+    "excluded_one": "{{count}} milestone stays out of the link: {{reasons}}.",
+    "excluded_other": "{{count}} milestones stay out of the link: {{reasons}}.",
+    "excludedReason": {
+      "internal_meeting_one": "{{count}} from an internal meeting",
+      "internal_meeting_other": "{{count}} from internal meetings",
+      "pending_one": "{{count}} awaiting confirmation",
+      "pending_other": "{{count}} awaiting confirmation",
+      "no_meeting_one": "{{count}} without a meeting",
+      "no_meeting_other": "{{count}} without a meeting"
+    }
   },
   "public": {
     "readOnly": "Read only · updated on {{date}}",

@@ -118,7 +118,15 @@
     "emptyFilteredText": "Tente outro tipo, disciplina ou fonte.",
     "error": "Não foi possível carregar a linha do tempo",
     "meta": "{{type}} · {{who}} · {{source}}",
-    "updated": "atualizada em {{date}}"
+    "updated": "atualizada em {{date}}",
+    "publicLink": {
+      "marker": "Fora do link",
+      "reason": {
+        "internal_meeting": "Reunião interna. Para aparecer no link, um admin da organização marca a reunião como compartilhada.",
+        "pending": "Aguardando confirmação. Aparece no link depois de confirmado.",
+        "no_meeting": "Item sem reunião. Itens criados à mão não aparecem no link."
+      }
+    }
   },
   "panel": {
     "title": "Detalhe do item",
@@ -551,7 +559,17 @@
     "revoked": "Link revogado",
     "cancel": "Cancelar",
     "error": "Não foi possível atualizar o link. Tente de novo.",
-    "logoSlot": "Logo do escritório"
+    "logoSlot": "Logo do escritório",
+    "excluded_one": "{{count}} marco fica fora do link: {{reasons}}.",
+    "excluded_other": "{{count}} marcos ficam fora do link: {{reasons}}.",
+    "excludedReason": {
+      "internal_meeting_one": "{{count}} de reunião interna",
+      "internal_meeting_other": "{{count}} de reunião interna",
+      "pending_one": "{{count}} aguardando confirmação",
+      "pending_other": "{{count}} aguardando confirmação",
+      "no_meeting_one": "{{count}} sem reunião",
+      "no_meeting_other": "{{count}} sem reunião"
+    }
   },
   "public": {
     "readOnly": "Somente leitura · atualizado em {{date}}",

@@ -23,6 +23,7 @@ import {
   type TimelineStage,
 } from '../design-system'
 import { FilterMenu } from '../components/molecules/FilterMenu'
+import { PublicLinkMarker } from '../components/molecules/PublicLinkMarker'
 import { ProjectHeader } from '../components/organisms/ProjectHeader'
 import { ProjectItemPanel } from '../components/organisms/ProjectItemPanel'
 import { PageContainer } from '../components/templates/PageContainer'
@@ -31,7 +32,7 @@ import { useItemPanel } from '../hooks/useItemPanel'
 import { useListParam } from '../hooks/useListParam'
 import { useProject } from '../hooks/useProject'
 import { formatDay, formatDaysLeft, formatFullDate, formatRange, toDate } from '../lib/format'
-import { itemDate, itemStage, itemTitle } from '../lib/items'
+import { itemDate, itemStage, itemTitle, publicLinkExclusion } from '../lib/items'
 import { layoutStages } from '../lib/stages'
 import type { Discipline, ItemType, ProjectItem, SourceType } from '../types/projectItem'
 
@@ -61,15 +62,23 @@ export default function ProjectMilestones() {
   const filtered = types.length + disciplines.length + sources.length > 0
 
   const layout = layoutStages(stages)
-  const toEntry = (item: ProjectItem) => ({
-    id: item.id,
-    icon: <ItemTypeIcon type={item.item_type} done={item.is_done} />,
-    title: itemTitle(item),
-    disciplines: <DisciplineList disciplines={item.affected_disciplines} />,
-    meta: [t(`labels:itemType.${item.item_type}`), item.who, item.source?.title].filter(Boolean).join(' · '),
-    date: formatDay(itemDate(item)),
-    at: toDate(itemDate(item)),
-  })
+  const toEntry = (item: ProjectItem) => {
+    const exclusion = publicLinkExclusion(item)
+    return {
+      id: item.id,
+      icon: <ItemTypeIcon type={item.item_type} done={item.is_done} />,
+      title: itemTitle(item),
+      disciplines: (
+        <>
+          <DisciplineList disciplines={item.affected_disciplines} />
+          {exclusion && <PublicLinkMarker reason={exclusion} />}
+        </>
+      ),
+      meta: [t(`labels:itemType.${item.item_type}`), item.who, item.source?.title].filter(Boolean).join(' · '),
+      date: formatDay(itemDate(item)),
+      at: toDate(itemDate(item)),
+    }
+  }
   const timeline: TimelineStage[] = layout.segments.map((segment) => ({
     id: segment.id,
     name: segment.name,
