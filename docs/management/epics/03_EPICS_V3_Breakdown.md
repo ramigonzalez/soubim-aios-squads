@@ -86,11 +86,11 @@ Today DecisionLog has no organization concept: one global `director` role, proje
 | 12.6 | Item Review: Approve / Reject / Edit by Role | M | Medium | ✅ #25 |
 | 12.7 | Roles Follow-ups: Reviewer Role, Project Assignment, Admin UI Gating | M | High | ✅ #29 |
 | 12.8 | Sign in with Google, Case-Insensitive Email | M | High | ✅ #30 |
-| 12.9 | Per-Organization Google Drive | L | Medium | Draft |
+| 12.9 | Per-Organization Google Drive | L | Medium | ✅ #46 |
 | 12.10 | Private Meetings, Explicit Milestone Publishing | M | High | Draft |
 | 12.11 | Orphaned Meetings After Unsharing | M | Medium | Draft |
 | 12.12 | White Label and Platform Operator (launch as SaaS; branding phase 2) | XL | Medium | Draft |
-| 12.13 | Platform Admin Page, Sharing Consent, Multi-Tenancy Audit | L | High | Draft |
+| 12.13 | Platform Admin Page, Sharing Consent, Multi-Tenancy Audit | L | High | Part A ✅ #42; Part B Draft |
 | 12.14 | Send Email with Resend | S | High | Draft |
 
 ### Agent Assignment
@@ -158,16 +158,16 @@ Make getting a meeting into DecisionLog an app workflow instead of scripts. User
 | 13.14 | Extraction Model Choice Explained to Users, Plus Eval | M | Medium | Draft |
 | 13.15 | On-demand Previews of Fathom Meetings Not Imported Yet ("Gerar prévia") | M | Medium | ✅ #35 |
 | 13.16 | Fathom Routing Rules per Project; Unassigned Meetings Inside the Ingestão List | M | High | ✅ #38 |
-| 13.17 | LLM Calls Through OpenRouter | S | High | Draft |
+| 13.17 | LLM Calls Through OpenRouter | S | High | ✅ #44 |
 | 13.18 | Tactiq Transcripts via Zapier with a Personal Ingest Token | M | Medium | Draft |
-| 13.19 | Ingestão: Progress Feedback and Visible Failures | M | High | Draft |
-| 13.20 | Extraction Robustness and Cost Guards | S | High | Draft |
-| 13.21 | Non-blocking Fathom Downloads; Remove "Gerar prévia" | M | Medium | Draft |
-| 13.22 | Meeting Viewer Fixes: Video, Item Panel, Summary, Review Wording | S | High | Draft |
-| 13.23 | Dynamic Output Cap, One Escalation Retry, and Run Metrics for Admins | S | High | Draft |
-| 13.24 | Second Opinion on Extracted Items (JEV) and Review by Exception | M | High | Draft |
-| 13.25 | Item Type Tie-Break Rules (validated by Gabi) | XS | High | Done |
-| 13.26 | Histórico: "Confirmar N" Respects Filters, Stable Item Order | XS | High | Done |
+| 13.19 | Ingestão: Progress Feedback and Visible Failures | M | High | ✅ #78 |
+| 13.20 | Extraction Robustness and Cost Guards | S | High | ✅ #78 |
+| 13.21 | Non-blocking Fathom Downloads; Remove "Gerar prévia" | M | Medium | ✅ #77 |
+| 13.22 | Meeting Viewer Fixes: Video, Item Panel, Summary, Review Wording | S | High | ✅ #76 |
+| 13.23 | Dynamic Output Cap, One Escalation Retry, and Run Metrics for Admins | S | High | ✅ #86 |
+| 13.24 | Second Opinion on Extracted Items (JEV) and Review by Exception | M | High | Review flow ✅ #85; JEV second opinion Draft |
+| 13.25 | Item Type Tie-Break Rules (validated by Gabi) | XS | High | ✅ #87 |
+| 13.26 | Histórico: "Confirmar N" Respects Filters, Stable Item Order | XS | High | ✅ #88 |
 | 13.27 | "Gravação indisponível" Instead of a Silent Link, and Storage Health for Operators | S | Medium | Draft |
 | 13.28 | Disciplines: "Cliente" Becomes Coordenação (COR), New Compatibilização (COM) | S | Medium | Draft (blocked: Climatização, Gabi) |
 | 13.29 | Marcos: Say Which Milestones Stay Out of the Public Link, and Why | XS | Medium | Draft |
